@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}Panel de Chat - Magneto Bot{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/chat_panel.css">
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <h1>📱 Panel de Chat - Magneto Bot</h1>
+    <p>Revisa y aprueba mensajes antes de enviarlos a Instagram</p>
+    
+    <!-- Estadísticas -->
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.total }}</div>
+            <div class="stat-label">Total Mensajes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.pending }}</div>
+            <div class="stat-label">⏳ Pendientes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.approved }}</div>
+            <div class="stat-label">✅ Aprobados</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.sent }}</div>
+            <div class="stat-label">📤 Enviados</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.rejected }}</div>
+            <div class="stat-label">❌ Rechazados</div>
+        </div>
+    </div>
+    
+    <!-- Toggle Modo Simulación -->
+    <div class="mode-toggle">
+        <div>
+            <strong>🎭 Modo Simulación</strong>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 0.9em;">
+                En modo simulación, los mensajes solo se marcan como enviados sin enviar realmente a Instagram
+            </p>
+        </div>
+        <div class="toggle-switch active" id="simulationToggle" onclick="toggleSimulation()">
+            <div class="toggle-slider"></div>
+        </div>
+    </div>
+    
+    <!-- Lista de Mensajes -->
+    {% if messages %}
+        {% for msg in messages %}
+        <div class="message-card" id="message-{{ msg.id }}">
+            <div class="message-header">
+                <div class="sender-info">
+                    <div class="sender-avatar">👤</div>
+                    <div>
+                        <strong>{{ msg.sender_username|default:msg.sender_igsid }}</strong>
+                        <div class="timestamp">{{ msg.received_at|date:"d/m/Y H:i" }}</div>
+                    </div>
+                </div>
+                <div>
+                    <span class="status-badge status-{{ msg.status }}">
+                        {% if msg.status == 'pending' %}⏳ Pendiente
+                        {% elif msg.status == 'approved' %}✅ Aprobado
+                        {% elif msg.status == 'sent' %}📤 Enviado
+                        {% elif msg.status == 'rejected' %}❌ Rechazado
+                        {% elif msg.status == 'error' %}⚠️ Error
+                        {% endif %}
+                    </span>
+                    {% if msg.is_simulation %}
+                    <span class="simulation-badge">🎭 Simulación</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="message-body">
+                <!-- Tipo de interacción -->
+                {% if msg.interaction_type == 'story_mention' %}
+                <div class="message-section" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 8px; padding: 12px; margin-bottom: 15px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px;">📱</span>
+                        <div>
+                            <div style="font-weight: bold; font-size: 16px;">Mención en Historia</div>
+                            <div style="font-size: 12px; opacity: 0.9;">El usuario te mencionó en su historia de Instagram</div>
+                        </div>
+                    </div>
+                    {% if msg.media_url %}
+                    <div style="margin-top: 10px;">
+                        <a href="{{ msg.media_url }}" target="_blank" style="color: white; text-decoration: underline;">
+                            🔗 Ver historia completa
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                
+                <!-- Mensaje recibido -->
+                <div class="message-section">
+                    <div class="message-label">
+                        {% if msg.interaction_type == 'story_mention' %}
+                            📱 Tipo de interacción:
+                        {% elif msg.interaction_type == 'post_comment' %}
+                            💬 Comentario en post:
+                        {% else %}
+                            💬 Mensaje recibido:
+                        {% endif %}
+                    </div>
+                    <div class="message-content">{{ msg.message_text }}</div>
+                </div>
+                
+                <!-- Respuesta de IA -->
+                <div class="message-section">
+                    <div class="message-label">🤖 Respuesta generada por IA:</div>
+                    <div class="message-content ai-response" id="ai-response-{{ msg.id }}">
+                        {{ msg.ai_response }}
+                    </div>
+                </div>
+                
+                <!-- Respuesta editada (si existe) -->
+                {% if msg.edited_response %}
+                <div class="message-section">
+                    <div class="message-label">✏️ Respuesta editada:</div>
+                    <div class="message-content" style="border-left-color: #28a745;">
+                        {{ msg.edited_response }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Error (si existe) -->
+                {% if msg.error_message %}
+                <div class="message-section">
+                    <div class="message-label">⚠️ Error:</div>
+                    <div class="message-content" style="border-left-color: #dc3545;">
+                        {{ msg.error_message }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Acciones -->
+            {% if msg.status == 'pending' or msg.status == 'approved' %}
+            <div class="message-actions">
+                <button class="btn btn-edit" onclick="toggleEdit({{ msg.id }})">
+                    ✏️ Editar Respuesta
+                </button>
+                <button class="btn btn-approve" onclick="approveMessage({{ msg.id }})">
+                    {% if msg.is_simulation %}
+                    🎭 Marcar como Enviado
+                    {% else %}
+                    📤 Aprobar y Enviar a Instagram
+                    {% endif %}
+                </button>
+                <button class="btn btn-reject" onclick="rejectMessage({{ msg.id }})">
+                    ❌ Rechazar
+                </button>
+            </div>
+            
+            <!-- Área de edición (oculta por defecto) -->
+            <div id="edit-area-{{ msg.id }}" style="display: none;">
+                <textarea class="edit-textarea" id="edit-text-{{ msg.id }}">{{ msg.ai_response }}</textarea>
+                <div style="margin-top: 10px;">
+                    <button class="btn btn-approve" onclick="saveEdit({{ msg.id }})">💾 Guardar y Aprobar</button>
+                    <button class="btn" onclick="toggleEdit({{ msg.id }})" style="background: #6c757d; color: white;">Cancelar</button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="no-messages">
+            <div class="no-messages-icon">📭</div>
+            <h3>No hay mensajes aún</h3>
+            <p>Los mensajes de Instagram aparecerán aquí automáticamente</p>
+            <p>Envía un mensaje a <strong>@loomy_6001</strong> para probar</p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+let isSimulationMode = true;
+
+function toggleSimulation() {
+    const toggle = document.getElementById('simulationToggle');
+    isSimulationMode = !isSimulationMode;
+    
+    if (isSimulationMode) {
+        toggle.classList.add('active');
+    } else {
+        toggle.classList.remove('active');
+    }
+    
+    // Enviar al servidor
+    fetch('/automation/chat/toggle-simulation/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ is_simulation: isSimulationMode })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(data.message);
+        location.reload();
+    });
+}
+
+function toggleEdit(messageId) {
+    const editArea = document.getElementById(`edit-area-${messageId}`);
+    const currentDisplay = editArea.style.display;
+    editArea.style.display = currentDisplay === 'none' ? 'block' : 'none';
+}
+
+function approveMessage(messageId) {
+    if (confirm('¿Aprobar y enviar este mensaje?')) {
+        fetch(`/automation/chat/approve/${messageId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+}
+
+function rejectMessage(messageId) {
+    if (confirm('¿Rechazar este mensaje?')) {
+        fetch(`/automation/chat/reject/${messageId}/`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+            location.reload();
+        });
+    }
+}
+
+function saveEdit(messageId) {
+    const editedText = document.getElementById(`edit-text-${messageId}`).value;
+    
+    fetch(`/automation/chat/approve/${messageId}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ edited_response: editedText })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    });
+}
+
+// Auto-refresh cada 10 segundos
+setInterval(() => {
+    location.reload();
+}, 10000);
+</script>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h2 style="margin-top:0">🤖 Configuración Ngrok & Webhooks</h2>
+
+    <div class="status-card success">
+        <h3><span class="emoji">✅</span>Estado: Servidor Funcionando</h3>
+        <p>Tu aplicación Django está corriendo y lista para recibir webhooks de Instagram.</p>
+    </div>
+
+    <div class="status-card info">
+        <h3><span class="emoji">🔗</span>URLs de tu aplicación:</h3>
+        <p><strong>Webhook de Instagram:</strong></p>
+        <div class="url-box" id="webhook-url">
+            <span id="current-domain">https://TU-NGROK-URL.ngrok-free.app</span>{{ webhook_path }}
+        </div>
+
+        <p><strong>Probar conexión:</strong></p>
+        <div class="url-box" id="test-url">
+            <span id="current-domain-test">https://TU-NGROK-URL.ngrok-free.app</span>{{ test_path }}
+        </div>
+    </div>
+
+    <div class="status-card warning">
+        <h3><span class="emoji">🔑</span>Token de Verificación:</h3>
+        <div class="url-box">{{ verify_token }}</div>
+        <p><small>Usa este token al configurar el webhook en Meta Developer Console</small></p>
+    </div>
+
+    <div class="status-card">
+        <h3><span class="emoji">📋</span>Pasos para configurar Instagram Webhook:</h3>
+        <div class="step">
+            <strong>1.</strong> Ve a <a href="https://developers.facebook.com/" target="_blank">Meta Developer Console</a>
+        </div>
+        <div class="step">
+            <strong>2.</strong> Selecciona tu aplicación de Instagram
+        </div>
+        <div class="step">
+            <strong>3.</strong> Ve a "Webhooks" en el menú lateral
+        </div>
+        <div class="step">
+            <strong>4.</strong> Configura el webhook con:
+            <ul>
+                <li><strong>Callback URL:</strong> La URL del webhook mostrada arriba</li>
+                <li><strong>Verify Token:</strong> <code>{{ verify_token }}</code></li>
+                <li><strong>Subscription Fields:</strong> messages, messaging_postbacks</li>
+            </ul>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 30px;">
+        <a href="{{ test_path }}" class="btn">🧪 Probar Conexión Instagram API</a>
+        <a href="/automation/chat/" class="btn">💬 Panel de Chat</a>
+        <a href="/automation/simulator/" class="btn">🤖 Simulador de Chat</a>
+        <a href="/monitoring/" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">📊 Dashboard Analytics</a>
+        <a href="/automation/create-post/" class="nav-button">📝 Crear Publicación</a>
+        <a href="https://developers.facebook.com/" target="_blank" class="btn">🔧 Meta Developer Console</a>
+    </div>
+</div>
+
+<script>
+    // Detectar el dominio actual y actualizar las URLs
+    function updateUrls() {
+        const currentDomain = window.location.origin;
+        document.getElementById('current-domain').textContent = currentDomain;
+        document.getElementById('current-domain-test').textContent = currentDomain;
+
+        // Si es ngrok, mostrar información adicional
+        if (currentDomain.includes('ngrok')) {
+            document.querySelector('.status-card.success h3').innerHTML = 
+                '<span class="emoji">✅</span>Estado: Ngrok Tunnel Activo';
+            document.querySelector('.status-card.success p').textContent = 
+                'Tu aplicación está expuesta públicamente a través de ngrok. ¡Perfecta para webhooks de Instagram!';
+        }
+    }
+
+    // Actualizar URLs cuando la página cargue
+    document.addEventListener('DOMContentLoaded', updateUrls);
+
+    // Auto-refresh cada 30 segundos para verificar estado
+    setInterval(() => {
+        const statusIndicator = document.querySelector('.status-card.success');
+        fetch(window.location.href)
+            .then(() => {
+                statusIndicator.style.borderColor = '#28a745';
+            })
+            .catch(() => {
+                statusIndicator.style.borderColor = '#dc3545';
+            });
+    }, 30000);
+</script>
+
+{% endblock %}

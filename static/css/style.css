@@ -1,0 +1,68 @@
+:root{
+    --loomy-purple:#6f42c1;
+    --loomy-pink:#e4405f;
+    --bg:#f7f6fb;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#8b5cf6;
+}
+
+*{box-sizing:border-box}
+body{
+    font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--bg), #ffffff);
+    color:#111827;
+    margin:0;
+    padding:28px;
+}
+
+.container{
+    max-width:920px;
+    margin:28px auto;
+    background:var(--card);
+    border-radius:12px;
+    padding:28px;
+    box-shadow:0 6px 24px rgba(15,23,42,0.06);
+}
+
+h1{font-size:28px;margin:0 0 12px;color:var(--loomy-purple)}
+p{color:var(--muted);line-height:1.45}
+
+.hint{color:var(--muted);margin-bottom:14px}
+
+label{display:block;font-weight:600;margin:12px 0 6px}
+input[type=text], textarea{
+    width:100%;
+    padding:10px 12px;
+    border:1px solid #e6e6f0;
+    border-radius:8px;
+    background:#fff;
+    outline:none;
+    transition:box-shadow .15s ease, border-color .15s ease;
+}
+textarea{min-height:130px}
+input[type=text]:focus, textarea:focus{box-shadow:0 4px 14px rgba(139,92,246,0.12);border-color:var(--accent)}
+
+.btn{display:inline-block;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,var(--loomy-purple),var(--loomy-pink));color:white;text-decoration:none;border:none;cursor:pointer}
+.btn.secondary{background:#f3f4f6;color:#111827}
+
+.row{display:flex;gap:18px}
+.col{flex:1}
+
+footer{margin-top:18px;text-align:left}
+
+.small{font-size:13px;color:var(--muted)}
+
+/* ngrok info card overrides */
+.status-card{padding:18px;border-radius:10px;margin-top:16px}
+.status-card.success{background:linear-gradient(90deg,#f0fdf4,#ffffff);border-left:4px solid #10b981}
+.status-card.info{background:linear-gradient(90deg,#eff6ff,#ffffff);border-left:4px solid #3b82f6}
+.status-card.warning{background:linear-gradient(90deg,#fff7ed,#ffffff);border-left:4px solid #f59e0b}
+
+.url-box{background:#0f172a;color:#fff;padding:12px;border-radius:8px;font-family:monospace;overflow:auto}
+
+@media(max-width:720px){.row{flex-direction:column}}
+
+/* Credentials small tweaks */
+.placeholder-part{color:var(--muted);font-family:monospace;font-size:13px}
+
