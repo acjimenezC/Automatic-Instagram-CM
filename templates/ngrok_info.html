@@ -1,94 +1,111 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container">
-    <h2 style="margin-top:0">🤖 Configuración Ngrok & Webhooks</h2>
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
 
-    <div class="status-card success">
-        <h3><span class="emoji">✅</span>Estado: Servidor Funcionando</h3>
-        <p>Tu aplicación Django está corriendo y lista para recibir webhooks de Instagram.</p>
+<!-- Header Logo -->
+<div style="text-align: center; padding: 30px 0; border-bottom: 2px solid #7EFFA2;">
+  <img src="/static/images/magneto-logo.png" alt="Magneto" style="height: 50px; margin-bottom: 10px;" onerror="this.style.display='none'">
+  <h1 style="color: #3D1A5F; margin: 10px 0; font-size: 28px;">Configuración Ngrok & Webhooks</h1>
+  <p style="color: #666; margin: 0;">Configura tu servidor para recibir webhooks de Instagram</p>
+</div>
+
+<!-- Estado del Servidor -->
+<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-top: 30px; border-left: 4px solid #28a745;">
+  <h3 style="color: #3D1A5F; margin-top: 0;">Estado: Servidor Funcionando</h3>
+  <p style="color: #666; margin-bottom: 0;">Tu aplicación Django está corriendo y lista para recibir webhooks de Instagram.</p>
+</div>
+
+<!-- URLs de Aplicación -->
+<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-top: 20px; border-left: 4px solid #0d6efd;">
+  <h3 style="color: #3D1A5F; margin-top: 0;">URLs de tu aplicación</h3>
+  
+  <div style="margin-bottom: 20px;">
+    <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Webhook de Instagram</label>
+    <div id="webhook-url" style="background: #f0f0f0; padding: 12px; border-radius: 5px; font-family: monospace; word-break: break-all; font-size: 13px; color: #333;">
+      <span id="current-domain">https://TU-NGROK-URL.ngrok-free.app</span>{{ webhook_path }}
     </div>
+  </div>
 
-    <div class="status-card info">
-        <h3><span class="emoji">🔗</span>URLs de tu aplicación:</h3>
-        <p><strong>Webhook de Instagram:</strong></p>
-        <div class="url-box" id="webhook-url">
-            <span id="current-domain">https://TU-NGROK-URL.ngrok-free.app</span>{{ webhook_path }}
-        </div>
-
-        <p><strong>Probar conexión:</strong></p>
-        <div class="url-box" id="test-url">
-            <span id="current-domain-test">https://TU-NGROK-URL.ngrok-free.app</span>{{ test_path }}
-        </div>
+  <div>
+    <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Probar conexión</label>
+    <div id="test-url" style="background: #f0f0f0; padding: 12px; border-radius: 5px; font-family: monospace; word-break: break-all; font-size: 13px; color: #333;">
+      <span id="current-domain-test">https://TU-NGROK-URL.ngrok-free.app</span>{{ test_path }}
     </div>
+  </div>
+</div>
 
-    <div class="status-card warning">
-        <h3><span class="emoji">🔑</span>Token de Verificación:</h3>
-        <div class="url-box">{{ verify_token }}</div>
-        <p><small>Usa este token al configurar el webhook en Meta Developer Console</small></p>
-    </div>
+<!-- Token de Verificación -->
+<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-top: 20px; border-left: 4px solid #ffc107;">
+  <h3 style="color: #3D1A5F; margin-top: 0;">Token de Verificación</h3>
+  <div style="background: #f0f0f0; padding: 12px; border-radius: 5px; font-family: monospace; word-break: break-all; font-size: 13px; color: #333; margin-bottom: 10px;">
+    {{ verify_token }}
+  </div>
+  <p style="color: #666; font-size: 13px; margin: 0;">Usa este token al configurar el webhook en Meta Developer Console</p>
+</div>
 
-    <div class="status-card">
-        <h3><span class="emoji">📋</span>Pasos para configurar Instagram Webhook:</h3>
-        <div class="step">
-            <strong>1.</strong> Ve a <a href="https://developers.facebook.com/" target="_blank">Meta Developer Console</a>
-        </div>
-        <div class="step">
-            <strong>2.</strong> Selecciona tu aplicación de Instagram
-        </div>
-        <div class="step">
-            <strong>3.</strong> Ve a "Webhooks" en el menú lateral
-        </div>
-        <div class="step">
-            <strong>4.</strong> Configura el webhook con:
-            <ul>
-                <li><strong>Callback URL:</strong> La URL del webhook mostrada arriba</li>
-                <li><strong>Verify Token:</strong> <code>{{ verify_token }}</code></li>
-                <li><strong>Subscription Fields:</strong> messages, messaging_postbacks</li>
-            </ul>
-        </div>
-    </div>
+<!-- Pasos de Configuración -->
+<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-top: 20px;">
+  <h3 style="color: #3D1A5F; margin-top: 0;">Pasos para configurar Instagram Webhook</h3>
+  
+  <div style="margin-bottom: 15px;">
+    <strong style="color: #333;">1. Ve a Meta Developer Console</strong>
+    <p style="color: #666; margin: 5px 0; font-size: 14px;"><a href="https://developers.facebook.com/" target="_blank" style="color: #3D1A5F; text-decoration: none;">developers.facebook.com</a></p>
+  </div>
 
-    <div style="text-align: center; margin-top: 30px;">
-        <a href="{{ test_path }}" class="btn">🧪 Probar Conexión Instagram API</a>
-        <a href="/automation/chat/" class="btn">💬 Panel de Chat</a>
-        <a href="/automation/simulator/" class="btn">🤖 Simulador de Chat</a>
-        <a href="/monitoring/" class="btn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">📊 Dashboard Analytics</a>
-        <a href="/automation/create-post/" class="nav-button">📝 Crear Publicación</a>
-        <a href="https://developers.facebook.com/" target="_blank" class="btn">🔧 Meta Developer Console</a>
+  <div style="margin-bottom: 15px;">
+    <strong style="color: #333;">2. Selecciona tu aplicación de Instagram</strong>
+    <p style="color: #666; margin: 5px 0; font-size: 14px;">Asegúrate de tener el App ID y App Secret</p>
+  </div>
+
+  <div style="margin-bottom: 15px;">
+    <strong style="color: #333;">3. Ve a Webhooks en el menú lateral</strong>
+    <p style="color: #666; margin: 5px 0; font-size: 14px;">Busca la sección de Webhooks en tu aplicación</p>
+  </div>
+
+  <div style="margin-bottom: 15px;">
+    <strong style="color: #333;">4. Configura el webhook con</strong>
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 8px; font-size: 13px;">
+      <div style="margin-bottom: 8px;"><strong>Callback URL:</strong> La URL del webhook mostrada arriba</div>
+      <div style="margin-bottom: 8px;"><strong>Verify Token:</strong> <code style="background: #e9ecef; padding: 2px 4px; border-radius: 3px;">{{ verify_token }}</code></div>
+      <div><strong>Subscription Fields:</strong> messages, messaging_postbacks</div>
     </div>
+  </div>
+</div>
+
+<!-- Botones de Acción -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 30px; margin-bottom: 30px;">
+  <a href="{{ test_path }}" style="padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; text-decoration: none; border-radius: 5px; text-align: center; font-weight: 600; cursor: pointer;">Probar Conexión Instagram API</a>
+  <a href="/automation/chat/" style="padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; text-decoration: none; border-radius: 5px; text-align: center; font-weight: 600; cursor: pointer;">Panel de Chat</a>
+  <a href="/automation/simulator/" style="padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; text-decoration: none; border-radius: 5px; text-align: center; font-weight: 600; cursor: pointer;">Simulador de Chat</a>
+  <a href="/monitoring/" style="padding: 12px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; text-decoration: none; border-radius: 5px; text-align: center; font-weight: 600; cursor: pointer;">Dashboard Analytics</a>
+  <a href="/automation/create-post/" style="padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; text-decoration: none; border-radius: 5px; text-align: center; font-weight: 600; cursor: pointer;">Crear Publicación</a>
+  <a href="https://developers.facebook.com/" target="_blank" style="padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; text-decoration: none; border-radius: 5px; text-align: center; font-weight: 600; cursor: pointer;">Meta Developer Console</a>
+</div>
+
 </div>
 
 <script>
-    // Detectar el dominio actual y actualizar las URLs
-    function updateUrls() {
-        const currentDomain = window.location.origin;
-        document.getElementById('current-domain').textContent = currentDomain;
-        document.getElementById('current-domain-test').textContent = currentDomain;
+// Detectar el dominio actual y actualizar las URLs
+function updateUrls() {
+  const currentDomain = window.location.origin;
+  document.getElementById('current-domain').textContent = currentDomain;
+  document.getElementById('current-domain-test').textContent = currentDomain;
+}
 
-        // Si es ngrok, mostrar información adicional
-        if (currentDomain.includes('ngrok')) {
-            document.querySelector('.status-card.success h3').innerHTML = 
-                '<span class="emoji">✅</span>Estado: Ngrok Tunnel Activo';
-            document.querySelector('.status-card.success p').textContent = 
-                'Tu aplicación está expuesta públicamente a través de ngrok. ¡Perfecta para webhooks de Instagram!';
-        }
-    }
+// Actualizar URLs cuando la página cargue
+document.addEventListener('DOMContentLoaded', updateUrls);
 
-    // Actualizar URLs cuando la página cargue
-    document.addEventListener('DOMContentLoaded', updateUrls);
-
-    // Auto-refresh cada 30 segundos para verificar estado
-    setInterval(() => {
-        const statusIndicator = document.querySelector('.status-card.success');
-        fetch(window.location.href)
-            .then(() => {
-                statusIndicator.style.borderColor = '#28a745';
-            })
-            .catch(() => {
-                statusIndicator.style.borderColor = '#dc3545';
-            });
-    }, 30000);
+// Auto-refresh cada 30 segundos para verificar estado
+setInterval(() => {
+  fetch(window.location.href)
+    .then(() => {
+      // Servidor activo
+    })
+    .catch(() => {
+      // Servidor inactivo
+    });
+}, 30000);
 </script>
 
 {% endblock %}

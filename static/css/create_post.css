@@ -1,4 +1,9 @@
 /* ========== CREAR PUBLICACIONES ========== */
+:root {
+    --primary-purple: #3D1A5F;
+    --primary-green: #7EFFA2;
+}
+
 .create-post-container {
     max-width: 800px;
     margin: 20px auto;
@@ -28,8 +33,9 @@
 }
 
 .content-type-card.active {
-    border-color: #667eea;
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border-color: var(--primary-green);
+    background: linear-gradient(135deg, rgba(61, 26, 95, 0.1) 0%, rgba(126, 255, 162, 0.1) 100%);
+    box-shadow: 0 4px 12px rgba(126, 255, 162, 0.2);
 }
 
 .content-type-icon {
@@ -95,7 +101,8 @@
 .form-input:focus,
 .form-textarea:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: var(--primary-green);
+    box-shadow: 0 0 0 3px rgba(126, 255, 162, 0.1);
 }
 
 .form-textarea {
@@ -137,8 +144,8 @@
 
 .btn-add {
     padding: 10px 20px;
-    background: #28a745;
-    color: white;
+    background: var(--primary-green);
+    color: var(--primary-purple);
     border: none;
     border-radius: 8px;
     cursor: pointer;
@@ -146,16 +153,19 @@
     align-items: center;
     gap: 8px;
     margin-top: 10px;
+    font-weight: 600;
 }
 
 .btn-add:hover {
-    background: #218838;
+    background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-green) 100%);
+    color: white;
+    transform: translateY(-2px);
 }
 
 .publish-button {
     width: 100%;
     padding: 15px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-green) 100%);
     color: white;
     border: none;
     border-radius: 10px;
@@ -233,10 +243,11 @@
 }
 
 .examples-section {
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    background: linear-gradient(135deg, rgba(61, 26, 95, 0.1) 0%, rgba(126, 255, 162, 0.1) 100%);
     border-radius: 10px;
     padding: 20px;
     margin-top: 20px;
+    border-left: 4px solid var(--primary-green);
 }
 
 .examples-title {
@@ -257,14 +268,16 @@
     border-radius: 6px;
     font-family: monospace;
     font-size: 0.9em;
-    color: #667eea;
+    color: var(--primary-green);
     word-break: break-all;
     cursor: pointer;
     transition: background 0.2s;
+    border-left: 3px solid var(--primary-purple);
 }
 
 .example-url:hover {
-    background: #f0f0f0;
+    background: linear-gradient(90deg, rgba(61, 26, 95, 0.05), rgba(126, 255, 162, 0.05));
+    transform: translateX(5px);
 }
 
 .char-counter {

@@ -2,12 +2,42 @@ from django.db import models
 from django.utils import timezone
 
 class ScheduledPost(models.Model):
-    caption = models.TextField()
-    image_url = models.CharField(max_length=255)
-    scheduled_time = models.DateTimeField()
-
+    """Modelo para posts programados"""
+    CONTENT_TYPES = [
+        ('post', 'Post Simple'),
+        ('carousel', 'Carrusel'),
+        ('reel', 'Reel'),
+        ('story', 'Historia'),
+    ]
+    STATUS_CHOICES = [
+        ('pending', 'Pendiente'),
+        ('published', 'Publicado'),
+        ('failed', 'Fallido'),
+    ]
+    
+    content_type = models.CharField(max_length=20, choices=CONTENT_TYPES, default='post')
+    content = models.JSONField(help_text="Almacena URLs, captions, y otros datos del post")
+    ai_generated = models.BooleanField(default=False)
+    employment_theme = models.CharField(max_length=100, blank=True, null=True, help_text="Tema de empleo si fue generado con IA")
+    
+    scheduled_for = models.DateTimeField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    error_message = models.TextField(blank=True, null=True)
+    
+    class Meta:
+        ordering = ['scheduled_for']
+        verbose_name = "Post Programado"
+        verbose_name_plural = "Posts Programados"
+    
     def __str__(self):
-        return f"Post: {self.caption[:20]}"
+        return f"{self.content_type} - {self.scheduled_for.strftime('%d/%m/%Y %H:%M')}"
+    
+    def is_due(self):
+        """Verifica si ya pasó la hora de publicación"""
+        return timezone.now() >= self.scheduled_for and self.status == 'pending'
 
 
 class InstagramMessage(models.Model):
@@ -80,4 +110,30 @@ class InstagramMessage(models.Model):
         """Marca el mensaje con error"""
         self.status = 'error'
         self.error_message = error_msg
+        self.save()
+
+
+class ChatFeedback(models.Model):
+    """Modelo para almacenar feedback de usuarios sobre respuestas del bot"""
+    
+    message = models.ForeignKey(InstagramMessage, on_delete=models.CASCADE, related_name='feedbacks')
+    sender_username = models.CharField(max_length=255, verbose_name="Usuario que envió feedback")
+    feedback_text = models.TextField(verbose_name="Texto del feedback")
+    
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de creación")
+    processed = models.BooleanField(default=False, verbose_name="¿Procesado?")
+    processed_at = models.DateTimeField(null=True, blank=True, verbose_name="Fecha de procesamiento")
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Feedback de Chat"
+        verbose_name_plural = "Feedbacks de Chat"
+    
+    def __str__(self):
+        return f"Feedback de {self.sender_username} - {self.created_at.strftime('%d/%m/%Y %H:%M')}"
+    
+    def mark_as_processed(self):
+        """Marca el feedback como procesado"""
+        self.processed = True
+        self.processed_at = timezone.now()
         self.save()

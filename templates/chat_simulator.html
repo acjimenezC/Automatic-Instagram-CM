@@ -1,210 +1,247 @@
 {% extends 'base.html' %}
 
-{% block title %}Simulador de Chat - Magneto Bot{% endblock %}
+{% block title %}Simulador de Chat{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/chat_simulator.css">
+<style>
+.chat-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  min-height: 600px;
+}
+
+.chat-panel {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-header {
+  background: linear-gradient(135deg, #3D1A5F, #7EFFA2);
+  color: white;
+  padding: 20px;
+  border-radius: 8px 8px 0 0;
+  font-weight: 600;
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.message {
+  padding: 12px;
+  border-radius: 5px;
+  max-width: 80%;
+  word-wrap: break-word;
+}
+
+.message-user {
+  background: linear-gradient(135deg, #3D1A5F, #7EFFA2);
+  color: white;
+  align-self: flex-end;
+}
+
+.message-bot {
+  background: #f0f0f0;
+  color: #333;
+  align-self: flex-start;
+}
+
+.message-time {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 5px;
+}
+
+.chat-input-area {
+  padding: 20px;
+  border-top: 1px solid #eee;
+  display: flex;
+  gap: 10px;
+}
+
+.chat-input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.send-btn {
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #3D1A5F, #7EFFA2);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.send-btn:hover {
+  opacity: 0.9;
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.quick-btn {
+  padding: 12px;
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 5px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  transition: all 0.3s;
+}
+
+.quick-btn:hover {
+  background: #f0f0f0;
+  border-color: #3D1A5F;
+}
+
+@media (max-width: 900px) {
+  .chat-container {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="chat-simulator">
-    <!-- Header del chat -->
-    <div class="chat-header">
-        <div class="bot-avatar">🤖</div>
-        <div class="bot-info">
-            <h2>Magneto Bot</h2>
-            <div class="bot-status">✨ Online - Powered by Gemini AI</div>
-        </div>
+<div class="chat-container">
+
+<!-- Panel de Simulador -->
+<div class="chat-panel">
+  <div class="chat-header">Simulador de Chat - Magneto</div>
+  <div class="chat-messages" id="chatMessages">
+    <div style="text-align: center; color: #999;">
+      <p style="margin: 20px 0;">Prueba el bot de Magneto</p>
+      <p style="font-size: 13px;">Escribe un mensaje o usa los botones de la derecha</p>
     </div>
-    
-    <!-- Botones de acciones rápidas -->
-    <div class="quick-actions">
-        <button class="quick-button" onclick="sendQuickMessage('Hola, necesito información sobre empleos')">
-            💼 Necesito empleo
-        </button>
-        <button class="quick-button" onclick="sendQuickMessage('¿Qué servicios ofrecen?')">
-            ℹ️ Información
-        </button>
-        <button class="quick-button" onclick="sendQuickMessage('¿Cómo puedo postularme?')">
-            📝 Postulación
-        </button>
-        <button class="clear-chat-btn" onclick="clearChat()">
-            🗑️ Limpiar Chat
-        </button>
-    </div>
-    
-    <!-- Área de mensajes -->
-    <div class="chat-messages" id="chatMessages">
-        <div class="welcome-message">
-            <div class="welcome-icon">💬</div>
-            <h3>¡Bienvenido al Simulador de Chat!</h3>
-            <p>Prueba las respuestas del bot de Magneto</p>
-            <p style="margin-top: 10px; font-size: 0.9em;">Escribe un mensaje para comenzar...</p>
-        </div>
-    </div>
-    
-    <!-- Indicador de escritura -->
-    <div class="typing-indicator" id="typingIndicator">
-        <span class="typing-dot"></span>
-        <span class="typing-dot"></span>
-        <span class="typing-dot"></span>
-    </div>
-    
-    <!-- Input de mensaje -->
-    <div class="chat-input-container">
-        <input 
-            type="text" 
-            class="chat-input" 
-            id="messageInput" 
-            placeholder="Escribe un mensaje..."
-            onkeypress="handleKeyPress(event)"
-        >
-        <button class="send-button" id="sendButton" onclick="sendMessage()">
-            📤
-        </button>
-    </div>
+  </div>
+  <div class="chat-input-area">
+    <input type="text" class="chat-input" id="messageInput" placeholder="Escribe un mensaje..." onkeypress="handleKeyPress(event)">
+    <button class="send-btn" onclick="sendMessage()">Enviar</button>
+  </div>
+</div>
+
+<!-- Panel de Acciones Rápidas -->
+<div class="quick-actions">
+  <div style="font-weight: 600; color: #3D1A5F; margin-bottom: 10px;">Mensajes Rápidos</div>
+  <button class="quick-btn" onclick="sendQuickMessage('Hola, necesito información sobre empleos')">Necesito empleo</button>
+  <button class="quick-btn" onclick="sendQuickMessage('¿Qué servicios ofrecen?')">Información</button>
+  <button class="quick-btn" onclick="sendQuickMessage('¿Cómo puedo postularme?')">Postulación</button>
+  <button class="quick-btn" onclick="sendQuickMessage('¿Hay oportunidades remotas?')">Trabajo Remoto</button>
+  <button class="quick-btn" onclick="sendQuickMessage('¿Cuál es el proceso de selección?')">Proceso</button>
+  <div style="margin-top: 10px;">
+    <button class="quick-btn" onclick="clearChat()" style="background: #f8d7da; color: #721c24; font-weight: 600;">Limpiar Chat</button>
+  </div>
+</div>
+
 </div>
 
 <script>
 let conversationHistory = [];
 
 function getCurrentTime() {
-    const now = new Date();
-    return now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const now = new Date();
+  return now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
 function addMessage(text, isUser = false) {
-    const messagesContainer = document.getElementById('chatMessages');
-    
-    // Remover mensaje de bienvenida si existe
-    const welcomeMsg = messagesContainer.querySelector('.welcome-message');
-    if (welcomeMsg) {
-        welcomeMsg.remove();
+  const container = document.getElementById('chatMessages');
+  
+  if (container.querySelector('[style*="text-align"]')) {
+    container.innerHTML = '';
+  }
+  
+  const messageDiv = document.createElement('div');
+  messageDiv.className = isUser ? 'message message-user' : 'message message-bot';
+  
+  const content = document.createElement('div');
+  content.textContent = text;
+  
+  const time = document.createElement('div');
+  time.className = 'message-time';
+  time.textContent = getCurrentTime();
+  
+  messageDiv.appendChild(content);
+  messageDiv.appendChild(time);
+  container.appendChild(messageDiv);
+  container.scrollTop = container.scrollHeight;
+  
+  conversationHistory.push({
+    role: isUser ? 'user' : 'assistant',
+    content: text
+  });
+}
+
+function sendMessage() {
+  const input = document.getElementById('messageInput');
+  const text = input.value.trim();
+  
+  if (!text) return;
+  
+  addMessage(text, true);
+  input.value = '';
+  
+  fetch('/automation/simulator/send/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: text,
+      history: conversationHistory
+    })
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success && d.bot_reply) {
+      addMessage(d.bot_reply, false);
+    } else {
+      addMessage('Error: ' + (d.error || 'No se pudo procesar el mensaje'), false);
     }
-    
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${isUser ? 'message-user' : 'message-bot'}`;
-    
-    const avatar = document.createElement('div');
-    avatar.className = 'message-avatar';
-    avatar.textContent = isUser ? '👤' : '🤖';
-    
-    const content = document.createElement('div');
-    content.className = 'message-content';
-    
-    const messageText = document.createElement('div');
-    messageText.textContent = text;
-    
-    const time = document.createElement('div');
-    time.className = 'message-time';
-    time.textContent = getCurrentTime();
-    
-    content.appendChild(messageText);
-    content.appendChild(time);
-    
-    messageDiv.appendChild(avatar);
-    messageDiv.appendChild(content);
-    
-    messagesContainer.appendChild(messageDiv);
-    
-    // Scroll al final
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    
-    // Guardar en historial
-    conversationHistory.push({
-        text: text,
-        isUser: isUser,
-        timestamp: new Date().toISOString()
-    });
+  })
+  .catch(e => {
+    addMessage('Error de conexión: ' + e.message, false);
+  });
 }
 
-function showTypingIndicator() {
-    document.getElementById('typingIndicator').classList.add('active');
-}
-
-function hideTypingIndicator() {
-    document.getElementById('typingIndicator').classList.remove('active');
-}
-
-async function sendMessage() {
-    const input = document.getElementById('messageInput');
-    const sendButton = document.getElementById('sendButton');
-    const message = input.value.trim();
-    
-    if (!message) return;
-    
-    // Deshabilitar input y botón
-    input.disabled = true;
-    sendButton.disabled = true;
-    
-    // Agregar mensaje del usuario
-    addMessage(message, true);
-    input.value = '';
-    
-    // Mostrar indicador de escritura
-    showTypingIndicator();
-    
-    try {
-        const response = await fetch('/automation/simulator/send/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ message: message })
-        });
-        
-        const data = await response.json();
-        
-        // Simular delay de escritura
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        hideTypingIndicator();
-        
-        if (data.success) {
-            addMessage(data.bot_reply, false);
-        } else {
-            addMessage('Lo siento, hubo un error al procesar tu mensaje: ' + data.error, false);
-        }
-    } catch (error) {
-        hideTypingIndicator();
-        addMessage('Error de conexión. Por favor, intenta nuevamente.', false);
-        console.error('Error:', error);
-    } finally {
-        // Rehabilitar input y botón
-        input.disabled = false;
-        sendButton.disabled = false;
-        input.focus();
-    }
-}
-
-function sendQuickMessage(message) {
-    document.getElementById('messageInput').value = message;
-    sendMessage();
+function sendQuickMessage(text) {
+  document.getElementById('messageInput').value = text;
+  sendMessage();
 }
 
 function handleKeyPress(event) {
-    if (event.key === 'Enter') {
-        sendMessage();
-    }
+  if (event.key === 'Enter') {
+    sendMessage();
+  }
 }
 
 function clearChat() {
-    if (confirm('¿Estás seguro de que quieres limpiar el chat?')) {
-        const messagesContainer = document.getElementById('chatMessages');
-        messagesContainer.innerHTML = `
-            <div class="welcome-message">
-                <div class="welcome-icon">💬</div>
-                <h3>Chat limpiado</h3>
-                <p>Escribe un mensaje para comenzar una nueva conversación...</p>
-            </div>
-        `;
-        conversationHistory = [];
-    }
+  if (confirm('¿Limpiar el historial de chat?')) {
+    conversationHistory = [];
+    document.getElementById('chatMessages').innerHTML = '<div style="text-align: center; color: #999;"><p style="margin: 20px 0;">Chat limpio</p></div>';
+  }
 }
-
-// Auto-focus en el input al cargar
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('messageInput').focus();
-});
 </script>
 {% endblock %}

@@ -1,10 +1,12 @@
 :root{
-    --loomy-purple:#6f42c1;
+    --loomy-purple:#3D1A5F;
+    --loomy-green:#7EFFA2;
     --loomy-pink:#e4405f;
     --bg:#f7f6fb;
     --card:#ffffff;
     --muted:#6b7280;
-    --accent:#8b5cf6;
+    --accent:#7EFFA2;
+    --dark-bg:#1a0d2e;
 }
 
 *{box-sizing:border-box}
@@ -41,9 +43,9 @@ input[type=text], textarea{
     transition:box-shadow .15s ease, border-color .15s ease;
 }
 textarea{min-height:130px}
-input[type=text]:focus, textarea:focus{box-shadow:0 4px 14px rgba(139,92,246,0.12);border-color:var(--accent)}
+input[type=text]:focus, textarea:focus{box-shadow:0 4px 14px rgba(126,255,162,0.25);border-color:var(--accent)}
 
-.btn{display:inline-block;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,var(--loomy-purple),var(--loomy-pink));color:white;text-decoration:none;border:none;cursor:pointer}
+.btn{display:inline-block;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,var(--loomy-purple),var(--loomy-green));color:white;text-decoration:none;border:none;cursor:pointer;font-weight:600}
 .btn.secondary{background:#f3f4f6;color:#111827}
 
 .row{display:flex;gap:18px}

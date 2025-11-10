@@ -1,384 +1,403 @@
 {% extends 'base.html' %}
-
-{% block title %}Crear Publicación - Instagram Bot{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="/static/css/create_post.css">
-{% endblock %}
-
+{% block title %}Crear Publicación{% endblock %}
 {% block content %}
-<div class="create-post-container">
-    <h1 style="text-align: center; color: #667eea; margin-bottom: 10px;">📸 Crear Publicación en Instagram</h1>
-    <p style="text-align: center; color: #666; margin-bottom: 30px;">
-        Publica posts, carruseles, reels o historias directamente desde aquí
-    </p>
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
 
-    <!-- Alerta -->
-    <div id="alert" class="alert">
-        <span class="alert-icon">✅</span>
-        <span id="alertMessage"></span>
+<!-- Header Logo -->
+<div style="text-align: center; padding: 30px 0; border-bottom: 2px solid #7EFFA2;">
+  <img src="/static/images/magneto-logo.png" alt="Magneto" style="height: 50px; margin-bottom: 10px;" onerror="this.style.display='none'">
+  <h1 style="color: #3D1A5F; margin: 10px 0; font-size: 28px;">Crear Publicación</h1>
+  <p style="color: #666; margin: 0;">Publica contenido profesional sobre oportunidades de empleo</p>
+</div>
+
+<!-- Alert -->
+<div id="alert" style="display: none; padding: 15px; margin: 20px 0; border-radius: 5px; border-left: 4px solid #3D1A5F;"></div>
+
+<!-- Content Type Selection -->
+<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 30px 0;">
+  <button class="type-btn active" onclick="showForm('post')" style="padding: 15px; background: #3D1A5F; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Imagen</button>
+  <button class="type-btn" onclick="showForm('carousel')" style="padding: 15px; background: #f0f0f0; color: #333; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Carrusel</button>
+  <button class="type-btn" onclick="showForm('reel')" style="padding: 15px; background: #f0f0f0; color: #333; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Video</button>
+  <button class="type-btn" onclick="showForm('story')" style="padding: 15px; background: #f0f0f0; color: #333; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Historia</button>
+  <button class="type-btn" onclick="showForm('ai')" style="padding: 15px; background: #f0f0f0; color: #333; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">IA</button>
+</div>
+
+<!-- POST FORM -->
+<div id="post" class="form-container" style="display: block;">
+  <div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <h2 style="color: #3D1A5F; margin-top: 0;">Publicar Imagen</h2>
+    
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">URL de la imagen</label>
+      <input type="url" id="post_url" placeholder="https://ejemplo.com/imagen.jpg" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px;">
     </div>
 
-    <!-- Selector de tipo de contenido -->
-    <div class="content-type-selector">
-        <div class="content-type-card active" onclick="selectContentType('post')">
-            <div class="content-type-icon">📷</div>
-            <div class="content-type-title">Post Simple</div>
-            <div class="content-type-desc">Una imagen con caption</div>
-        </div>
-
-        <div class="content-type-card" onclick="selectContentType('carousel')">
-            <div class="content-type-icon">🎠</div>
-            <div class="content-type-title">Carrusel</div>
-            <div class="content-type-desc">Múltiples imágenes</div>
-        </div>
-
-        <div class="content-type-card" onclick="selectContentType('reel')">
-            <div class="content-type-icon">🎬</div>
-            <div class="content-type-title">Reel</div>
-            <div class="content-type-desc">Video corto</div>
-        </div>
-
-        <div class="content-type-card" onclick="selectContentType('story')">
-            <div class="content-type-icon">📱</div>
-            <div class="content-type-title">Historia</div>
-            <div class="content-type-desc">Imagen/video 24h</div>
-        </div>
+    <div id="post_preview" style="display: none; margin-bottom: 20px; text-align: center;">
+      <img id="post_preview_img" style="max-width: 100%; max-height: 300px; border-radius: 5px;">
     </div>
 
-    <!-- Formulario Post Simple -->
-    <div id="postForm" class="form-section active">
-        <h2>📷 Post Simple</h2>
-        
-        <div class="form-group">
-            <label class="form-label">URL de la Imagen <span class="required">*</span></label>
-            <input type="url" id="postImageUrl" class="form-input" placeholder="https://ejemplo.com/imagen.jpg">
-            <div class="form-help">La imagen debe ser accesible públicamente</div>
-        </div>
-
-        <div class="form-group">
-            <label class="form-label">Caption</label>
-            <textarea id="postCaption" class="form-textarea" placeholder="Escribe el caption de tu post..." maxlength="2200" oninput="updateCharCounter('postCaption', 'postCounter')"></textarea>
-            <div id="postCounter" class="char-counter">0 / 2200 caracteres</div>
-        </div>
-
-        <button class="publish-button" onclick="publishPost()">
-            📤 Publicar Post
-        </button>
-
-        <div class="examples-section">
-            <div class="examples-title">💡 Ejemplos de URLs de imágenes:</div>
-            <div class="example-urls">
-                <div class="example-url" onclick="fillExample('postImageUrl', this.textContent)">
-                    https://picsum.photos/1080/1080
-                </div>
-                <div class="example-url" onclick="fillExample('postImageUrl', this.textContent)">
-                    https://source.unsplash.com/random/1080x1080
-                </div>
-            </div>
-        </div>
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Descripción</label>
+      <textarea id="post_desc" placeholder="Escribe la descripción..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; min-height: 100px; font-size: 14px;"></textarea>
     </div>
 
-    <!-- Formulario Carrusel -->
-    <div id="carouselForm" class="form-section">
-        <h2>🎠 Carrusel</h2>
-        
-        <div class="form-group">
-            <label class="form-label">URLs de Imágenes/Videos <span class="required">*</span></label>
-            <div class="form-help" style="margin-bottom: 10px;">Mínimo 2, máximo 10 elementos</div>
-            <div id="mediaList" class="media-list">
-                <div class="media-item">
-                    <input type="url" class="form-input" placeholder="https://ejemplo.com/imagen1.jpg">
-                    <button class="btn-remove" onclick="removeMediaItem(this)">❌</button>
-                </div>
-                <div class="media-item">
-                    <input type="url" class="form-input" placeholder="https://ejemplo.com/imagen2.jpg">
-                    <button class="btn-remove" onclick="removeMediaItem(this)">❌</button>
-                </div>
-            </div>
-            <button class="btn-add" onclick="addMediaItem()">➕ Agregar Imagen/Video</button>
-        </div>
-
-        <div class="form-group">
-            <label class="form-label">Caption</label>
-            <textarea id="carouselCaption" class="form-textarea" placeholder="Escribe el caption de tu carrusel..." maxlength="2200" oninput="updateCharCounter('carouselCaption', 'carouselCounter')"></textarea>
-            <div id="carouselCounter" class="char-counter">0 / 2200 caracteres</div>
-        </div>
-
-        <button class="publish-button" onclick="publishCarousel()">
-            📤 Publicar Carrusel
-        </button>
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Programar (opcional)</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <input type="date" id="post_date" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="time" id="post_time" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+      </div>
     </div>
 
-    <!-- Formulario Reel -->
-    <div id="reelForm" class="form-section">
-        <h2>🎬 Reel</h2>
-        
-        <div class="form-group">
-            <label class="form-label">URL del Video <span class="required">*</span></label>
-            <input type="url" id="reelVideoUrl" class="form-input" placeholder="https://ejemplo.com/video.mp4">
-            <div class="form-help">El video debe estar en formato MP4 y ser accesible públicamente</div>
-        </div>
+    <button onclick="publishPost()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px;">Publicar</button>
+  </div>
+</div>
 
-        <div class="form-group">
-            <label class="form-label">URL de la Portada (Opcional)</label>
-            <input type="url" id="reelCoverUrl" class="form-input" placeholder="https://ejemplo.com/portada.jpg">
-            <div class="form-help">Imagen que se muestra como miniatura del reel</div>
-        </div>
-
-        <div class="form-group">
-            <label class="form-label">Caption</label>
-            <textarea id="reelCaption" class="form-textarea" placeholder="Escribe el caption de tu reel..." maxlength="2200" oninput="updateCharCounter('reelCaption', 'reelCounter')"></textarea>
-            <div id="reelCounter" class="char-counter">0 / 2200 caracteres</div>
-        </div>
-
-        <button class="publish-button" onclick="publishReel()">
-            📤 Publicar Reel
-        </button>
-
-        <div class="examples-section">
-            <div class="examples-title">⚠️ Requisitos del video:</div>
-            <ul style="margin-top: 10px; color: #666;">
-                <li>Formato: MP4 o MOV</li>
-                <li>Duración: 15-90 segundos</li>
-                <li>Resolución: Mínimo 540x960 (vertical)</li>
-                <li>Tamaño máximo: 1GB</li>
-            </ul>
-        </div>
+<!-- CAROUSEL FORM -->
+<div id="carousel" class="form-container" style="display: none;">
+  <div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <h2 style="color: #3D1A5F; margin-top: 0;">Publicar Carrusel</h2>
+    
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">URLs (una por línea)</label>
+      <textarea id="carousel_urls" placeholder="https://ejemplo.com/img1.jpg&#10;https://ejemplo.com/img2.jpg" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; min-height: 100px; font-size: 14px;"></textarea>
     </div>
 
-    <!-- Formulario Historia -->
-    <div id="storyForm" class="form-section">
-        <h2>📱 Historia</h2>
-        
-        <div class="form-group">
-            <label class="form-label">Tipo de Contenido</label>
-            <select id="storyMediaType" class="form-input">
-                <option value="image">📷 Imagen</option>
-                <option value="video">🎥 Video</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label class="form-label">URL del Contenido <span class="required">*</span></label>
-            <input type="url" id="storyMediaUrl" class="form-input" placeholder="https://ejemplo.com/historia.jpg">
-            <div class="form-help">La historia se eliminará automáticamente después de 24 horas</div>
-        </div>
-
-        <button class="publish-button" onclick="publishStory()">
-            📤 Publicar Historia
-        </button>
-
-        <div class="examples-section">
-            <div class="examples-title">📐 Dimensiones recomendadas:</div>
-            <ul style="margin-top: 10px; color: #666;">
-                <li>Resolución: 1080x1920 (9:16)</li>
-                <li>Formato imagen: JPG o PNG</li>
-                <li>Formato video: MP4</li>
-                <li>Duración video: Máximo 15 segundos</li>
-            </ul>
-        </div>
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Descripción</label>
+      <textarea id="carousel_desc" placeholder="Escribe la descripción..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; min-height: 100px; font-size: 14px;"></textarea>
     </div>
+
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Programar (opcional)</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <input type="date" id="carousel_date" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="time" id="carousel_time" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+      </div>
+    </div>
+
+    <button onclick="publishCarousel()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px;">Publicar</button>
+  </div>
+</div>
+
+<!-- REEL FORM -->
+<div id="reel" class="form-container" style="display: none;">
+  <div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <h2 style="color: #3D1A5F; margin-top: 0;">Publicar Video</h2>
+    
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">URL del video</label>
+      <input type="url" id="reel_url" placeholder="https://ejemplo.com/video.mp4" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px;">
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Descripción</label>
+      <textarea id="reel_desc" placeholder="Escribe la descripción..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; min-height: 100px; font-size: 14px;"></textarea>
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Programar (opcional)</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <input type="date" id="reel_date" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="time" id="reel_time" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+      </div>
+    </div>
+
+    <button onclick="publishReel()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px;">Publicar</button>
+  </div>
+</div>
+
+<!-- STORY FORM -->
+<div id="story" class="form-container" style="display: none;">
+  <div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <h2 style="color: #3D1A5F; margin-top: 0;">Publicar Historia</h2>
+    
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">URL</label>
+      <input type="url" id="story_url" placeholder="https://ejemplo.com/media.jpg" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px;">
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Tipo</label>
+      <select id="story_type" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px;">
+        <option value="image">Imagen</option>
+        <option value="video">Video</option>
+      </select>
+    </div>
+
+    <button onclick="publishStory()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px;">Publicar</button>
+  </div>
+</div>
+
+<!-- AI FORM -->
+<div id="ai" class="form-container" style="display: none;">
+  <div style="background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <h2 style="color: #3D1A5F; margin-top: 0;">Generar con IA</h2>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 20px;">
+      <!-- Config Panel -->
+      <div>
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Tema</label>
+          <select id="ai_theme" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px;">
+            <option value="">Selecciona un tema</option>
+            <option value="recruitment">Reclutamiento</option>
+            <option value="job-training">Capacitación</option>
+            <option value="job-fair">Feria de Empleo</option>
+            <option value="skills">Desarrollo de Habilidades</option>
+            <option value="career">Carrera Profesional</option>
+            <option value="entrepreneurship">Emprendimiento</option>
+            <option value="remote-work">Trabajo Remoto</option>
+            <option value="internship">Prácticas</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Descripción</label>
+          <textarea id="ai_desc" placeholder="Describe qué deseas generar..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; min-height: 100px; font-size: 14px;"></textarea>
+        </div>
+
+        <button onclick="generateAI()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px;">Generar</button>
+      </div>
+
+      <!-- Preview Panel -->
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; border: 2px dashed #7EFFA2; display: flex; align-items: center; justify-content: center; min-height: 280px;">
+        <div id="ai_preview" style="text-align: center; width: 100%;">
+          <p style="color: #999; font-size: 14px;">La imagen generada aparecerá aquí</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 20px;">
+      <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #333;">Programar (opcional)</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <input type="date" id="ai_date" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="time" id="ai_time" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+      </div>
+    </div>
+
+    <button id="ai_publish_btn" onclick="publishAI()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #7EFFA2, #3D1A5F); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px; display: none;">Publicar</button>
+  </div>
+</div>
+
 </div>
 
 <script>
-let currentContentType = 'post';
+let aiData = null;
 
-function selectContentType(type) {
-    currentContentType = type;
-    
-    // Actualizar tarjetas
-    document.querySelectorAll('.content-type-card').forEach(card => {
-        card.classList.remove('active');
-    });
-    event.target.closest('.content-type-card').classList.add('active');
-    
-    // Mostrar formulario correspondiente
-    document.querySelectorAll('.form-section').forEach(section => {
-        section.classList.remove('active');
-    });
-    document.getElementById(`${type}Form`).classList.add('active');
+function showForm(formId) {
+  document.querySelectorAll('.form-container').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.type-btn').forEach(el => {
+    el.style.background = '#f0f0f0';
+    el.style.color = '#333';
+  });
+  
+  document.getElementById(formId).style.display = 'block';
+  event.target.style.background = '#3D1A5F';
+  event.target.style.color = 'white';
 }
 
-function updateCharCounter(textareaId, counterId) {
-    const textarea = document.getElementById(textareaId);
-    const counter = document.getElementById(counterId);
-    const current = textarea.value.length;
-    const max = 2200;
-    
-    counter.textContent = `${current} / ${max} caracteres`;
-    
-    if (current > max * 0.9) {
-        counter.classList.add('danger');
-        counter.classList.remove('warning');
-    } else if (current > max * 0.7) {
-        counter.classList.add('warning');
-        counter.classList.remove('danger');
+function showAlert(msg, type) {
+  const alert = document.getElementById('alert');
+  alert.textContent = msg;
+  alert.style.display = 'block';
+  
+  if (type === 'success') {
+    alert.style.background = '#d4edda';
+    alert.style.color = '#155724';
+    alert.style.borderLeftColor = '#28a745';
+    setTimeout(() => { alert.style.display = 'none'; }, 3000);
+  } else {
+    alert.style.background = '#f8d7da';
+    alert.style.color = '#721c24';
+    alert.style.borderLeftColor = '#dc3545';
+  }
+}
+
+function getSchedule(dateId, timeId) {
+  const date = document.getElementById(dateId).value;
+  const time = document.getElementById(timeId).value;
+  return (date && time) ? `${date}T${time}` : null;
+}
+
+function publishPost() {
+  const url = document.getElementById('post_url').value.trim();
+  if (!url) return showAlert('Ingresa la URL de la imagen', 'error');
+  
+  const data = {
+    content_type: 'post',
+    image_url: url,
+    caption: document.getElementById('post_desc').value,
+    scheduled_time: getSchedule('post_date', 'post_time')
+  };
+  
+  fetch('/automation/publish/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      showAlert(d.message, 'success');
+      setTimeout(() => location.reload(), 2000);
     } else {
-        counter.classList.remove('warning', 'danger');
+      showAlert('Error: ' + d.error, 'error');
     }
+  })
+  .catch(e => showAlert('Error: ' + e.message, 'error'));
 }
 
-function fillExample(inputId, value) {
-    document.getElementById(inputId).value = value.trim();
-}
-
-function addMediaItem() {
-    const mediaList = document.getElementById('mediaList');
-    const itemCount = mediaList.querySelectorAll('.media-item').length;
-    
-    if (itemCount >= 10) {
-        showAlert('error', 'Máximo 10 elementos permitidos');
-        return;
-    }
-    
-    const newItem = document.createElement('div');
-    newItem.className = 'media-item';
-    newItem.innerHTML = `
-        <input type="url" class="form-input" placeholder="https://ejemplo.com/imagen${itemCount + 1}.jpg">
-        <button class="btn-remove" onclick="removeMediaItem(this)">❌</button>
-    `;
-    mediaList.appendChild(newItem);
-}
-
-function removeMediaItem(button) {
-    const mediaList = document.getElementById('mediaList');
-    const itemCount = mediaList.querySelectorAll('.media-item').length;
-    
-    if (itemCount <= 2) {
-        showAlert('error', 'Mínimo 2 elementos requeridos para carrusel');
-        return;
-    }
-    
-    button.closest('.media-item').remove();
-}
-
-function showAlert(type, message) {
-    const alert = document.getElementById('alert');
-    const alertMessage = document.getElementById('alertMessage');
-    
-    alert.className = `alert alert-${type} show`;
-    alertMessage.textContent = message;
-    
-    if (type === 'success') {
-        alert.querySelector('.alert-icon').textContent = '✅';
+function publishCarousel() {
+  const urls = document.getElementById('carousel_urls').value.trim().split('\n').filter(u => u.trim());
+  if (!urls.length) return showAlert('Ingresa al menos una URL', 'error');
+  
+  const data = {
+    content_type: 'carousel',
+    media_urls: urls,
+    caption: document.getElementById('carousel_desc').value,
+    scheduled_time: getSchedule('carousel_date', 'carousel_time')
+  };
+  
+  fetch('/automation/publish/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      showAlert(d.message, 'success');
+      setTimeout(() => location.reload(), 2000);
     } else {
-        alert.querySelector('.alert-icon').textContent = '❌';
+      showAlert('Error: ' + d.error, 'error');
     }
-    
-    setTimeout(() => {
-        alert.classList.remove('show');
-    }, 5000);
+  })
+  .catch(e => showAlert('Error: ' + e.message, 'error'));
 }
 
-async function publishPost() {
-    const imageUrl = document.getElementById('postImageUrl').value.trim();
-    const caption = document.getElementById('postCaption').value.trim();
-    
-    if (!imageUrl) {
-        showAlert('error', 'La URL de la imagen es requerida');
-        return;
+function publishReel() {
+  const url = document.getElementById('reel_url').value.trim();
+  if (!url) return showAlert('Ingresa la URL del video', 'error');
+  
+  const data = {
+    content_type: 'reel',
+    video_url: url,
+    caption: document.getElementById('reel_desc').value,
+    scheduled_time: getSchedule('reel_date', 'reel_time')
+  };
+  
+  fetch('/automation/publish/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      showAlert(d.message, 'success');
+      setTimeout(() => location.reload(), 2000);
+    } else {
+      showAlert('Error: ' + d.error, 'error');
     }
-    
-    await publishContent({
-        content_type: 'post',
-        image_url: imageUrl,
-        caption: caption
-    });
+  })
+  .catch(e => showAlert('Error: ' + e.message, 'error'));
 }
 
-async function publishCarousel() {
-    const mediaInputs = document.querySelectorAll('#mediaList input');
-    const mediaUrls = Array.from(mediaInputs)
-        .map(input => input.value.trim())
-        .filter(url => url !== '');
-    const caption = document.getElementById('carouselCaption').value.trim();
-    
-    if (mediaUrls.length < 2) {
-        showAlert('error', 'Se requieren al menos 2 URLs de media');
-        return;
+function publishStory() {
+  const url = document.getElementById('story_url').value.trim();
+  if (!url) return showAlert('Ingresa la URL', 'error');
+  
+  const data = {
+    content_type: 'story',
+    media_url: url,
+    media_type: document.getElementById('story_type').value
+  };
+  
+  fetch('/automation/publish/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      showAlert(d.message, 'success');
+      setTimeout(() => location.reload(), 2000);
+    } else {
+      showAlert('Error: ' + d.error, 'error');
     }
-    
-    await publishContent({
-        content_type: 'carousel',
-        media_urls: mediaUrls,
-        caption: caption
-    });
+  })
+  .catch(e => showAlert('Error: ' + e.message, 'error'));
 }
 
-async function publishReel() {
-    const videoUrl = document.getElementById('reelVideoUrl').value.trim();
-    const coverUrl = document.getElementById('reelCoverUrl').value.trim();
-    const caption = document.getElementById('reelCaption').value.trim();
-    
-    if (!videoUrl) {
-        showAlert('error', 'La URL del video es requerida');
-        return;
+function generateAI() {
+  const theme = document.getElementById('ai_theme').value;
+  if (!theme) return showAlert('Selecciona un tema', 'error');
+  
+  const data = {
+    theme: theme,
+    description: document.getElementById('ai_desc').value,
+    style: 'professional'
+  };
+  
+  fetch('/automation/generate-with-gemini/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      aiData = d;
+      document.getElementById('ai_preview').innerHTML = `
+        <div>
+          <img src="${d.image_url}" style="max-width: 100%; max-height: 250px; border-radius: 5px; margin-bottom: 15px;">
+          <p style="color: #666; font-size: 13px; line-height: 1.5;">${d.caption}</p>
+        </div>
+      `;
+      document.getElementById('ai_publish_btn').style.display = 'block';
+      showAlert('Imagen generada correctamente', 'success');
+    } else {
+      showAlert('Error: ' + d.error, 'error');
     }
-    
-    await publishContent({
-        content_type: 'reel',
-        video_url: videoUrl,
-        cover_url: coverUrl || undefined,
-        caption: caption
-    });
+  })
+  .catch(e => showAlert('Error: ' + e.message, 'error'));
 }
 
-async function publishStory() {
-    const mediaUrl = document.getElementById('storyMediaUrl').value.trim();
-    const mediaType = document.getElementById('storyMediaType').value;
-    
-    if (!mediaUrl) {
-        showAlert('error', 'La URL del contenido es requerida');
-        return;
+function publishAI() {
+  if (!aiData) return showAlert('Genera una imagen primero', 'error');
+  
+  const data = {
+    content_type: 'post',
+    image_url: aiData.image_url,
+    caption: aiData.caption,
+    ai_generated: true,
+    scheduled_time: getSchedule('ai_date', 'ai_time')
+  };
+  
+  fetch('/automation/publish/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      showAlert(d.message, 'success');
+      setTimeout(() => location.reload(), 2000);
+    } else {
+      showAlert('Error: ' + d.error, 'error');
     }
-    
-    await publishContent({
-        content_type: 'story',
-        media_url: mediaUrl,
-        media_type: mediaType
-    });
+  })
+  .catch(e => showAlert('Error: ' + e.message, 'error'));
 }
 
-async function publishContent(data) {
-    const button = event.target;
-    button.disabled = true;
-    button.innerHTML = '<span class="loading-spinner"></span> Publicando...';
-    
-    try {
-        const response = await fetch('/automation/publish/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data)
-        });
-        
-        const result = await response.json();
-        
-        if (result.success) {
-            showAlert('success', result.message || 'Contenido publicado exitosamente');
-            
-            // Limpiar formulario después de 2 segundos
-            setTimeout(() => {
-                location.reload();
-            }, 2000);
-        } else {
-            showAlert('error', result.error || 'Error al publicar');
-        }
-    } catch (error) {
-        showAlert('error', 'Error de conexión: ' + error.message);
-    } finally {
-        button.disabled = false;
-        button.innerHTML = '📤 Publicar ' + data.content_type.charAt(0).toUpperCase() + data.content_type.slice(1);
-    }
-}
-
-// Cargar contador de caracteres al iniciar
-document.addEventListener('DOMContentLoaded', function() {
-    updateCharCounter('postCaption', 'postCounter');
-    updateCharCounter('carouselCaption', 'carouselCounter');
-    updateCharCounter('reelCaption', 'reelCounter');
+document.getElementById('post_url')?.addEventListener('input', function() {
+  if (this.value.trim()) {
+    document.getElementById('post_preview_img').src = this.value;
+    document.getElementById('post_preview').style.display = 'block';
+  }
 });
 </script>
 {% endblock %}

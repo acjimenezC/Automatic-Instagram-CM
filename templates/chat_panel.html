@@ -1,274 +1,190 @@
 {% extends 'base.html' %}
 
-{% block title %}Panel de Chat - Magneto Bot{% endblock %}
+{% block title %}Historial de Mensajes{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/chat_panel.css">
+<style>
+.status-pending { background: #fff3cd; color: #856404; }
+.status-approved { background: #d4edda; color: #155724; }
+.status-sent { background: #cce5ff; color: #004085; }
+.status-rejected { background: #f8d7da; color: #721c24; }
+.status-error { background: #f5c6cb; color: #721c24; }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="chat-container">
-    <h1>📱 Panel de Chat - Magneto Bot</h1>
-    <p>Revisa y aprueba mensajes antes de enviarlos a Instagram</p>
+<div style="max-width: 1200px; margin: 0 auto;">
+
+<!-- Header -->
+<div style="text-align: center; padding: 30px 0; border-bottom: 2px solid #7EFFA2; margin-bottom: 30px;">
+  <h1 style="color: #3D1A5F; margin: 0; font-size: 28px;">Historial de Mensajes</h1>
+  <p style="color: #666; margin: 10px 0 0;">Visualiza todos los mensajes recibidos de tus seguidores en Instagram</p>
+</div>
+
+<!-- Estadísticas -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px;">
+  <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-top: 3px solid #3D1A5F;">
+    <div style="font-size: 28px; font-weight: bold; color: #3D1A5F;">{{ stats.total }}</div>
+    <div style="color: #666; font-size: 13px; margin-top: 5px;">Total Mensajes</div>
+  </div>
+  <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-top: 3px solid #7EFFA2;">
+    <div style="font-size: 28px; font-weight: bold; color: #7EFFA2;">{{ stats.pending }}</div>
+    <div style="color: #666; font-size: 13px; margin-top: 5px;">Pendientes</div>
+  </div>
+  <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-top: 3px solid #28a745;">
+    <div style="font-size: 28px; font-weight: bold; color: #28a745;">{{ stats.approved }}</div>
+    <div style="color: #666; font-size: 13px; margin-top: 5px;">Respondidos</div>
+  </div>
+  <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-top: 3px solid #17a2b8;">
+    <div style="font-size: 28px; font-weight: bold; color: #17a2b8;">{{ stats.sent }}</div>
+    <div style="color: #666; font-size: 13px; margin-top: 5px;">Enviados</div>
+  </div>
+  <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-top: 3px solid #dc3545;">
+    <div style="font-size: 28px; font-weight: bold; color: #dc3545;">{{ stats.rejected }}</div>
+    <div style="color: #666; font-size: 13px; margin-top: 5px;">Sin Respuesta</div>
+  </div>
+</div>
+
+<!-- Mensajes -->
+{% if messages %}
+  {% for msg in messages %}
+  <div style="background: white; padding: 25px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-left: 4px solid #3D1A5F;">
     
-    <!-- Estadísticas -->
-    <div class="stats-bar">
-        <div class="stat-card">
-            <div class="stat-number">{{ stats.total }}</div>
-            <div class="stat-label">Total Mensajes</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-number">{{ stats.pending }}</div>
-            <div class="stat-label">⏳ Pendientes</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-number">{{ stats.approved }}</div>
-            <div class="stat-label">✅ Aprobados</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-number">{{ stats.sent }}</div>
-            <div class="stat-label">📤 Enviados</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-number">{{ stats.rejected }}</div>
-            <div class="stat-label">❌ Rechazados</div>
-        </div>
+    <!-- Header del Mensaje -->
+    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eee;">
+      <div>
+        <div style="font-weight: 600; color: #3D1A5F; font-size: 16px;">@{{ msg.sender_username|default:msg.sender_igsid }}</div>
+        <div style="color: #999; font-size: 13px; margin-top: 3px;">{{ msg.received_at|date:"d/m/Y H:i" }}</div>
+      </div>
+      <div style="padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600;" class="
+        {% if msg.status == 'pending' %}status-pending
+        {% elif msg.status == 'approved' %}status-approved
+        {% elif msg.status == 'sent' %}status-sent
+        {% elif msg.status == 'rejected' %}status-rejected
+        {% elif msg.status == 'error' %}status-error
+        {% endif %}">
+        {% if msg.status == 'pending' %}Pendiente
+        {% elif msg.status == 'approved' %}Respondido
+        {% elif msg.status == 'sent' %}Enviado
+        {% elif msg.status == 'rejected' %}Sin Respuesta
+        {% elif msg.status == 'error' %}Error
+        {% endif %}
+      </div>
     </div>
-    
-    <!-- Toggle Modo Simulación -->
-    <div class="mode-toggle">
-        <div>
-            <strong>🎭 Modo Simulación</strong>
-            <p style="margin: 5px 0 0 0; color: #666; font-size: 0.9em;">
-                En modo simulación, los mensajes solo se marcan como enviados sin enviar realmente a Instagram
-            </p>
-        </div>
-        <div class="toggle-switch active" id="simulationToggle" onclick="toggleSimulation()">
-            <div class="toggle-slider"></div>
-        </div>
+
+    <!-- Tipo de Interacción -->
+    {% if msg.interaction_type == 'story_mention' %}
+    <div style="background: linear-gradient(135deg, #3D1A5F 0%, #7EFFA2 100%); color: white; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+      <div style="font-weight: 600; margin-bottom: 5px;">Mención en Historia</div>
+      <div style="font-size: 13px; opacity: 0.9;">El usuario te mencionó en su historia de Instagram</div>
+      {% if msg.media_url %}
+      <div style="margin-top: 10px;">
+        <a href="{{ msg.media_url }}" target="_blank" style="color: white; text-decoration: underline; font-size: 13px;">Ver historia</a>
+      </div>
+      {% endif %}
     </div>
-    
-    <!-- Lista de Mensajes -->
-    {% if messages %}
-        {% for msg in messages %}
-        <div class="message-card" id="message-{{ msg.id }}">
-            <div class="message-header">
-                <div class="sender-info">
-                    <div class="sender-avatar">👤</div>
-                    <div>
-                        <strong>{{ msg.sender_username|default:msg.sender_igsid }}</strong>
-                        <div class="timestamp">{{ msg.received_at|date:"d/m/Y H:i" }}</div>
-                    </div>
-                </div>
-                <div>
-                    <span class="status-badge status-{{ msg.status }}">
-                        {% if msg.status == 'pending' %}⏳ Pendiente
-                        {% elif msg.status == 'approved' %}✅ Aprobado
-                        {% elif msg.status == 'sent' %}📤 Enviado
-                        {% elif msg.status == 'rejected' %}❌ Rechazado
-                        {% elif msg.status == 'error' %}⚠️ Error
-                        {% endif %}
-                    </span>
-                    {% if msg.is_simulation %}
-                    <span class="simulation-badge">🎭 Simulación</span>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <div class="message-body">
-                <!-- Tipo de interacción -->
-                {% if msg.interaction_type == 'story_mention' %}
-                <div class="message-section" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 8px; padding: 12px; margin-bottom: 15px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 24px;">📱</span>
-                        <div>
-                            <div style="font-weight: bold; font-size: 16px;">Mención en Historia</div>
-                            <div style="font-size: 12px; opacity: 0.9;">El usuario te mencionó en su historia de Instagram</div>
-                        </div>
-                    </div>
-                    {% if msg.media_url %}
-                    <div style="margin-top: 10px;">
-                        <a href="{{ msg.media_url }}" target="_blank" style="color: white; text-decoration: underline;">
-                            🔗 Ver historia completa
-                        </a>
-                    </div>
-                    {% endif %}
-                </div>
-                {% endif %}
-                
-                <!-- Mensaje recibido -->
-                <div class="message-section">
-                    <div class="message-label">
-                        {% if msg.interaction_type == 'story_mention' %}
-                            📱 Tipo de interacción:
-                        {% elif msg.interaction_type == 'post_comment' %}
-                            💬 Comentario en post:
-                        {% else %}
-                            💬 Mensaje recibido:
-                        {% endif %}
-                    </div>
-                    <div class="message-content">{{ msg.message_text }}</div>
-                </div>
-                
-                <!-- Respuesta de IA -->
-                <div class="message-section">
-                    <div class="message-label">🤖 Respuesta generada por IA:</div>
-                    <div class="message-content ai-response" id="ai-response-{{ msg.id }}">
-                        {{ msg.ai_response }}
-                    </div>
-                </div>
-                
-                <!-- Respuesta editada (si existe) -->
-                {% if msg.edited_response %}
-                <div class="message-section">
-                    <div class="message-label">✏️ Respuesta editada:</div>
-                    <div class="message-content" style="border-left-color: #28a745;">
-                        {{ msg.edited_response }}
-                    </div>
-                </div>
-                {% endif %}
-                
-                <!-- Error (si existe) -->
-                {% if msg.error_message %}
-                <div class="message-section">
-                    <div class="message-label">⚠️ Error:</div>
-                    <div class="message-content" style="border-left-color: #dc3545;">
-                        {{ msg.error_message }}
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-            
-            <!-- Acciones -->
-            {% if msg.status == 'pending' or msg.status == 'approved' %}
-            <div class="message-actions">
-                <button class="btn btn-edit" onclick="toggleEdit({{ msg.id }})">
-                    ✏️ Editar Respuesta
-                </button>
-                <button class="btn btn-approve" onclick="approveMessage({{ msg.id }})">
-                    {% if msg.is_simulation %}
-                    🎭 Marcar como Enviado
-                    {% else %}
-                    📤 Aprobar y Enviar a Instagram
-                    {% endif %}
-                </button>
-                <button class="btn btn-reject" onclick="rejectMessage({{ msg.id }})">
-                    ❌ Rechazar
-                </button>
-            </div>
-            
-            <!-- Área de edición (oculta por defecto) -->
-            <div id="edit-area-{{ msg.id }}" style="display: none;">
-                <textarea class="edit-textarea" id="edit-text-{{ msg.id }}">{{ msg.ai_response }}</textarea>
-                <div style="margin-top: 10px;">
-                    <button class="btn btn-approve" onclick="saveEdit({{ msg.id }})">💾 Guardar y Aprobar</button>
-                    <button class="btn" onclick="toggleEdit({{ msg.id }})" style="background: #6c757d; color: white;">Cancelar</button>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        {% endfor %}
-    {% else %}
-        <div class="no-messages">
-            <div class="no-messages-icon">📭</div>
-            <h3>No hay mensajes aún</h3>
-            <p>Los mensajes de Instagram aparecerán aquí automáticamente</p>
-            <p>Envía un mensaje a <strong>@loomy_6001</strong> para probar</p>
-        </div>
     {% endif %}
+
+    <!-- Mensaje Recibido -->
+    <div style="margin-bottom: 15px;">
+      <div style="font-weight: 600; color: #333; font-size: 13px; margin-bottom: 8px;">Mensaje Recibido</div>
+      <div style="background: #f8f9fa; padding: 12px; border-radius: 5px; border-left: 3px solid #3D1A5F; color: #333;">{{ msg.message_text }}</div>
+    </div>
+
+    <!-- Respuesta IA -->
+    {% if msg.ai_response %}
+    <div style="margin-bottom: 15px;">
+      <div style="font-weight: 600; color: #333; font-size: 13px; margin-bottom: 8px;">Respuesta Generada por IA</div>
+      <div style="background: #f0f9ff; padding: 12px; border-radius: 5px; border-left: 3px solid #7EFFA2; color: #333;">{{ msg.ai_response }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Respuesta Editada -->
+    {% if msg.edited_response %}
+    <div style="margin-bottom: 15px;">
+      <div style="font-weight: 600; color: #333; font-size: 13px; margin-bottom: 8px;">Respuesta Enviada</div>
+      <div style="background: #f0fdf4; padding: 12px; border-radius: 5px; border-left: 3px solid #28a745; color: #333;">{{ msg.edited_response }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Error -->
+    {% if msg.error_message %}
+    <div style="margin-bottom: 15px;">
+      <div style="font-weight: 600; color: #333; font-size: 13px; margin-bottom: 8px;">Error</div>
+      <div style="background: #fef2f2; padding: 12px; border-radius: 5px; border-left: 3px solid #dc3545; color: #991b1b;">{{ msg.error_message }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Feedback -->
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 15px;">
+      <div style="font-weight: 600; color: #333; font-size: 13px; margin-bottom: 10px;">Proporcionar Feedback</div>
+      <p style="color: #666; font-size: 13px; margin: 0 0 10px;">¿La respuesta fue inadecuada? Tu feedback mejorará futuras respuestas.</p>
+      <textarea id="feedback-{{ msg.id }}" placeholder="Describe qué debería mejorar..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 13px; min-height: 70px; resize: vertical; box-sizing: border-box;"></textarea>
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button onclick="submitFeedback({{ msg.id }}, '{{ msg.sender_username|default:msg.sender_igsid }}')" style="flex: 1; padding: 10px; background: linear-gradient(135deg, #3D1A5F, #7EFFA2); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 13px;">Enviar Feedback</button>
+        <button onclick="regenerateResponse({{ msg.id }})" style="padding: 10px 20px; background: #7EFFA2; color: #3D1A5F; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 13px;">Regenerar</button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+<div style="background: white; padding: 60px 30px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+  <div style="font-size: 48px; margin-bottom: 20px;">📭</div>
+  <h3 style="color: #3D1A5F; margin: 0;">No hay mensajes aún</h3>
+  <p style="color: #666; margin: 10px 0;">Los mensajes de Instagram aparecerán aquí automáticamente</p>
+</div>
+{% endif %}
+
 </div>
 
 <script>
-let isSimulationMode = true;
-
-function toggleSimulation() {
-    const toggle = document.getElementById('simulationToggle');
-    isSimulationMode = !isSimulationMode;
-    
-    if (isSimulationMode) {
-        toggle.classList.add('active');
+function submitFeedback(messageId, senderUsername) {
+  const feedbackText = document.getElementById(`feedback-${messageId}`).value.trim();
+  if (!feedbackText) {
+    alert('Escribe feedback antes de enviar');
+    return;
+  }
+  
+  fetch('/automation/chat/feedback/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message_id: messageId,
+      sender_username: senderUsername,
+      feedback_text: feedbackText
+    })
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      alert('Feedback enviado correctamente');
+      location.reload();
     } else {
-        toggle.classList.remove('active');
+      alert('Error: ' + (d.error || 'Desconocido'));
     }
-    
-    // Enviar al servidor
-    fetch('/automation/chat/toggle-simulation/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ is_simulation: isSimulationMode })
-    })
-    .then(response => response.json())
-    .then(data => {
-        alert(data.message);
-        location.reload();
-    });
+  })
+  .catch(e => alert('Error: ' + e.message));
 }
 
-function toggleEdit(messageId) {
-    const editArea = document.getElementById(`edit-area-${messageId}`);
-    const currentDisplay = editArea.style.display;
-    editArea.style.display = currentDisplay === 'none' ? 'block' : 'none';
-}
-
-function approveMessage(messageId) {
-    if (confirm('¿Aprobar y enviar este mensaje?')) {
-        fetch(`/automation/chat/approve/${messageId}/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                alert(data.message);
-                location.reload();
-            } else {
-                alert('Error: ' + data.error);
-            }
-        });
+function regenerateResponse(messageId) {
+  if (!confirm('¿Regenerar respuesta para este mensaje?')) return;
+  
+  fetch(`/automation/chat/regenerate/${messageId}/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      location.reload();
+    } else {
+      alert('Error: ' + (d.error || 'Desconocido'));
     }
+  })
+  .catch(e => alert('Error: ' + e.message));
 }
 
-function rejectMessage(messageId) {
-    if (confirm('¿Rechazar este mensaje?')) {
-        fetch(`/automation/chat/reject/${messageId}/`, {
-            method: 'POST'
-        })
-        .then(response => response.json())
-        .then(data => {
-            alert(data.message);
-            location.reload();
-        });
-    }
-}
-
-function saveEdit(messageId) {
-    const editedText = document.getElementById(`edit-text-${messageId}`).value;
-    
-    fetch(`/automation/chat/approve/${messageId}/`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ edited_response: editedText })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert(data.message);
-            location.reload();
-        } else {
-            alert('Error: ' + data.error);
-        }
-    });
-}
-
-// Auto-refresh cada 10 segundos
-setInterval(() => {
-    location.reload();
-}, 10000);
+setInterval(() => location.reload(), 15000);
 </script>
 {% endblock %}

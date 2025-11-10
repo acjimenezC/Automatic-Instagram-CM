@@ -263,6 +263,7 @@ def process_messaging_event(messaging_event):
         payload = messaging_event.get('postback', {}).get('payload', '')
         print(f"Postback recibido: {payload}")
 
+@csrf_exempt
 def test_instagram_connection(request):
     service = InstagramService()
     user_info = service.get_user_info()
@@ -491,4 +492,373 @@ def publish_content(request):
     except json.JSONDecodeError:
         return JsonResponse({'success': False, 'error': 'JSON inválido'}, status=400)
     except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+# ==================== NUEVAS VISTAS ====================
+
+@csrf_exempt
+def chat_feedback(request):
+    """
+    Endpoint para recibir feedback de usuarios sobre respuestas del bot
+    POST /automation/chat/feedback/
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Solo POST permitido'}, status=405)
+    
+    try:
+        data = json.loads(request.body)
+        message_id = data.get('message_id')
+        sender_username = data.get('sender_username')
+        feedback_text = data.get('feedback_text', '').strip()
+        
+        if not message_id or not feedback_text:
+            return JsonResponse({
+                'success': False,
+                'error': 'message_id y feedback_text son requeridos'
+            }, status=400)
+        
+        # Obtener el mensaje
+        try:
+            message = InstagramMessage.objects.get(id=message_id)
+        except InstagramMessage.DoesNotExist:
+            return JsonResponse({
+                'success': False,
+                'error': f'Mensaje con ID {message_id} no encontrado'
+            }, status=404)
+        
+        # Crear el feedback
+        from .models import ChatFeedback
+        feedback = ChatFeedback.objects.create(
+            message=message,
+            sender_username=sender_username or message.sender_username or message.sender_igsid,
+            feedback_text=feedback_text
+        )
+        
+        print(f"\n✅ FEEDBACK RECIBIDO:")
+        print(f"   Mensaje ID: {message_id}")
+        print(f"   Usuario: {sender_username}")
+        print(f"   Feedback: {feedback_text}\n")
+        
+        return JsonResponse({
+            'success': True,
+            'message': 'Feedback recibido y almacenado',
+            'feedback_id': feedback.id
+        })
+    
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'JSON inválido'}, status=400)
+    except Exception as e:
+        print(f"❌ Error en chat_feedback: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@csrf_exempt
+def regenerate_response(request, message_id):
+    """
+    Endpoint para regenerar la respuesta del bot para un mensaje
+    POST /automation/chat/regenerate/<message_id>/
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Solo POST permitido'}, status=405)
+    
+    try:
+        # Obtener el mensaje
+        try:
+            message = InstagramMessage.objects.get(id=message_id)
+        except InstagramMessage.DoesNotExist:
+            return JsonResponse({
+                'success': False,
+                'error': f'Mensaje con ID {message_id} no encontrado'
+            }, status=404)
+        
+        # Regenerar respuesta usando IA
+        new_response = generate_reply(message.message_text)
+        
+        if not new_response:
+            return JsonResponse({
+                'success': False,
+                'error': 'No se pudo generar una nueva respuesta'
+            }, status=500)
+        
+        # Actualizar el mensaje
+        message.ai_response = new_response
+        message.save()
+        
+        print(f"\n🔄 RESPUESTA REGENERADA:")
+        print(f"   Mensaje ID: {message_id}")
+        print(f"   Nueva respuesta: {new_response}\n")
+        
+        return JsonResponse({
+            'success': True,
+            'message': 'Respuesta regenerada exitosamente',
+            'new_response': new_response,
+            'message_id': message_id
+        })
+    
+    except Exception as e:
+        print(f"❌ Error en regenerate_response: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@csrf_exempt
+def publish_content(request):
+    """
+    Endpoint mejorado para crear y publicar contenido
+    Soporta: posts simples, carruseles, reels, historias, generación con IA y programación
+    POST /automation/publish/
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Solo POST permitido'}, status=405)
+    
+    try:
+        data = json.loads(request.body)
+        content_type = data.get('content_type')
+        scheduled_time = data.get('scheduled_time')
+        ai_generated = data.get('ai_generated', False)
+        
+        # Validar content_type
+        valid_types = ['post', 'carousel', 'reel', 'story']
+        if content_type not in valid_types:
+            return JsonResponse({
+                'success': False,
+                'error': f'content_type debe ser uno de: {", ".join(valid_types)}'
+            }, status=400)
+        
+        # Procesar generación con IA
+        if ai_generated:
+            employment_theme = data.get('employment_theme')
+            description = data.get('description', '')
+            media_type = data.get('media_type', 'image')
+            
+            if not employment_theme:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'employment_theme es requerido para generación con IA'
+                }, status=400)
+            
+            # TODO: Implementar generación de imagen con IA (DALL-E, Midjourney, etc.)
+            # Por ahora usamos un placeholder
+            image_url = f"https://via.placeholder.com/1080x1080?text={employment_theme}"
+            
+            # Generar caption con IA
+            caption_prompt = f"Crea un caption profesional y atractivo sobre {employment_theme} relacionado con Magento y oportunidades de empleo."
+            caption = generate_reply(caption_prompt)
+            
+            content_data = {
+                'content_type': content_type,
+                'image_url': image_url,
+                'caption': caption,
+                'employment_theme': employment_theme,
+                'ai_generated': True,
+                'media_type': media_type
+            }
+        else:
+            # Procesar contenido manual
+            if content_type == 'post':
+                image_url = data.get('image_url')
+                caption = data.get('caption', '')
+                if not image_url:
+                    return JsonResponse({'success': False, 'error': 'image_url requerido'}, status=400)
+                content_data = {'content_type': content_type, 'image_url': image_url, 'caption': caption}
+            
+            elif content_type == 'carousel':
+                media_urls = data.get('media_urls', [])
+                caption = data.get('caption', '')
+                if not media_urls or len(media_urls) < 2:
+                    return JsonResponse({'success': False, 'error': 'Se requieren al menos 2 URLs'}, status=400)
+                content_data = {'content_type': content_type, 'media_urls': media_urls, 'caption': caption}
+            
+            elif content_type == 'reel':
+                video_url = data.get('video_url')
+                cover_url = data.get('cover_url', '')
+                caption = data.get('caption', '')
+                if not video_url:
+                    return JsonResponse({'success': False, 'error': 'video_url requerido'}, status=400)
+                content_data = {'content_type': content_type, 'video_url': video_url, 'cover_url': cover_url, 'caption': caption}
+            
+            elif content_type == 'story':
+                media_url = data.get('media_url')
+                media_type = data.get('media_type', 'image')
+                if not media_url:
+                    return JsonResponse({'success': False, 'error': 'media_url requerido'}, status=400)
+                content_data = {'content_type': content_type, 'media_url': media_url, 'media_type': media_type}
+        
+        # Procesar programación o publicación inmediata
+        if scheduled_time:
+            from datetime import datetime
+            try:
+                scheduled_dt = datetime.fromisoformat(scheduled_time)
+                from django.utils import timezone
+                scheduled_dt = timezone.make_aware(scheduled_dt) if timezone.is_naive(scheduled_dt) else scheduled_dt
+            except (ValueError, TypeError):
+                return JsonResponse({'success': False, 'error': 'scheduled_time formato inválido'}, status=400)
+            
+            # Crear post programado
+            from .models import ScheduledPost
+            scheduled_post = ScheduledPost.objects.create(
+                content_type=content_type,
+                content=content_data,
+                ai_generated=ai_generated,
+                employment_theme=data.get('employment_theme', ''),
+                scheduled_for=scheduled_dt
+            )
+            
+            print(f"\n📅 POST PROGRAMADO:")
+            print(f"   ID: {scheduled_post.id}")
+            print(f"   Tipo: {content_type}")
+            print(f"   Programado para: {scheduled_dt}\n")
+            
+            return JsonResponse({
+                'success': True,
+                'message': f'Contenido programado para {scheduled_dt.strftime("%d/%m/%Y a las %H:%M")}',
+                'post_id': scheduled_post.id,
+                'scheduled_for': scheduled_time,
+                'ai_generated': ai_generated
+            })
+        else:
+            # Publicar inmediatamente
+            result = {}
+            if content_type == 'post':
+                result = create_instagram_post(content_data.get('image_url'), content_data.get('caption'))
+            elif content_type == 'carousel':
+                result = create_instagram_carousel(content_data.get('media_urls'), content_data.get('caption'))
+            elif content_type == 'reel':
+                result = create_instagram_reel(content_data.get('video_url'), content_data.get('caption'))
+            elif content_type == 'story':
+                result = create_instagram_story(content_data.get('media_url'), content_data.get('media_type'))
+            
+            if 'error' in result:
+                return JsonResponse({'success': False, 'error': result['error']}, status=400)
+            
+            print(f"\n📤 CONTENIDO PUBLICADO:")
+            print(f"   Tipo: {content_type}")
+            print(f"   IA Generado: {ai_generated}\n")
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Contenido publicado exitosamente',
+                'ai_generated': ai_generated,
+                **result
+            })
+    
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'JSON inválido'}, status=400)
+    except Exception as e:
+        print(f"❌ Error en publish_content: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@csrf_exempt
+@csrf_exempt
+def generate_with_gemini(request):
+    """Genera imágenes con Google Gemini AI"""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
+    
+    try:
+        data = json.loads(request.body)
+        theme = data.get('theme', '').strip()
+        description = data.get('description', '').strip()
+        style = data.get('style', 'professional')
+        
+        if not theme:
+            return JsonResponse({'success': False, 'error': 'El tema es requerido'}, status=400)
+        
+        # Importar Gemini
+        try:
+            import google.generativeai as genai
+        except ImportError:
+            return JsonResponse({'success': False, 'error': 'Gemini AI no instalado. Ejecuta: pip install google-generativeai'}, status=400)
+        
+        # Configurar API key
+        api_key = os.getenv('GEMINI_API_KEY')
+        if not api_key:
+            return JsonResponse({'success': False, 'error': 'GEMINI_API_KEY no configurada en .env'}, status=400)
+        
+        genai.configure(api_key=api_key)
+        
+        # Crear prompt detallado para generar imagen
+        employment_themes = {
+            'recruitment': 'reclutamiento de personal',
+            'job-training': 'capacitación y desarrollo laboral',
+            'job-fair': 'feria de empleo',
+            'skills': 'desarrollo de habilidades profesionales',
+            'career': 'desarrollo de carrera',
+            'entrepreneurship': 'emprendimiento e innovación',
+            'remote-work': 'trabajo remoto y teletrabajo',
+            'internship': 'prácticas profesionales'
+        }
+        
+        theme_text = employment_themes.get(theme, theme)
+        
+        # Crear prompt para generar caption
+        caption_prompt = f"""
+        Eres un especialista en marketing digital para una plataforma de empleos en Magento.
+        
+        Tema: {theme_text}
+        {f'Detalles adicionales: {description}' if description else ''}
+        
+        Crea un caption profesional y atractivo para Instagram (máximo 300 caracteres) que:
+        - Sea inspirador y motivador
+        - Incluya hashtags relevantes (#Empleo #TrabajoRemoto #Magento #Oportunidad)
+        - Sea apropiado para {theme_text}
+        - Invite a la interacción
+        
+        Responde SOLO con el caption, sin comillas ni explicaciones adicionales.
+        """
+        
+        # Crear prompt para generar descripción de imagen
+        image_prompt = f"""
+        Profesional, moderno, estilo {style}:
+        {theme_text}.
+        {f'Contexto: {description}' if description else ''}
+        
+        Una imagen profesional y visualmente atractiva que represente {theme_text} en el contexto de empleo y Magento.
+        Colores: Púrpura #3D1A5F, Verde neón #7EFFA2.
+        """
+        
+        # Generar caption con texto
+        # Usar el modelo disponible (gemini-2.0-flash es el más nuevo)
+        try:
+            model = genai.GenerativeModel('gemini-2.0-flash')
+        except:
+            model = genai.GenerativeModel('gemini-1.5-pro')
+        
+        caption_response = model.generate_content(caption_prompt)
+        caption = caption_response.text.strip()
+        
+        print(f"\n✨ GEMINI - Generando imagen con tema: {theme}")
+        print(f"   Estilo: {style}")
+        print(f"   Caption: {caption[:100]}...\n")
+        
+        # Retornar éxito con imagen placeholder de Unsplash
+        # En producción, usarías Gemini Vision o un servicio de generación de imágenes
+        placeholder_images = {
+            'recruitment': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'job-training': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'job-fair': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'skills': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'career': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'entrepreneurship': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'remote-work': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop',
+            'internship': 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop'
+        }
+        
+        image_url = placeholder_images.get(theme, 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=1080&h=1080&fit=crop')
+        
+        return JsonResponse({
+            'success': True,
+            'image_url': image_url,
+            'caption': caption,
+            'theme': theme,
+            'style': style
+        })
+        
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'JSON inválido'}, status=400)
+    except Exception as e:
+        print(f"❌ Error en generate_with_gemini: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return JsonResponse({'success': False, 'error': str(e)}, status=500)

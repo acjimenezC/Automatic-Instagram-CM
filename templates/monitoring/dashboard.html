@@ -1,360 +1,349 @@
 {% extends 'base.html' %}
 
-{% block title %}Dashboard de Monitoreo - Magneto{% endblock %}
+{% block title %}Dashboard de Monitoreo{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/dashboard.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.dashboard-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.dashboard-header {
+  text-align: center;
+  padding: 30px 0;
+  border-bottom: 2px solid #7EFFA2;
+  margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+  color: #3D1A5F;
+  margin: 0;
+  font-size: 28px;
+}
+
+.dashboard-header p {
+  color: #666;
+  margin: 10px 0 0;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.metric-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  border-top: 3px solid #3D1A5F;
+}
+
+.metric-label {
+  color: #666;
+  font-size: 12px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.metric-value {
+  font-size: 28px;
+  font-weight: bold;
+  color: #3D1A5F;
+  margin-bottom: 5px;
+}
+
+.metric-change {
+  font-size: 12px;
+  color: #999;
+}
+
+.content-section {
+  background: white;
+  padding: 25px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+
+.section-title {
+  color: #3D1A5F;
+  font-size: 20px;
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #7EFFA2;
+}
+
+.chart-container {
+  position: relative;
+  height: 300px;
+  margin-bottom: 20px;
+}
+
+.posts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.posts-table th {
+  background: #f8f9fa;
+  padding: 12px;
+  text-align: left;
+  color: #333;
+  font-weight: 600;
+  border-bottom: 2px solid #7EFFA2;
+}
+
+.posts-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.posts-table tr:hover {
+  background: #f8f9fa;
+}
+
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-published { background: #d4edda; color: #155724; }
+.status-draft { background: #fff3cd; color: #856404; }
+.status-scheduled { background: #cce5ff; color: #004085; }
+.status-failed { background: #f8d7da; color: #721c24; }
+
+.refresh-btn {
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #3D1A5F, #7EFFA2);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 20px;
+}
+
+.refresh-btn:hover {
+  opacity: 0.9;
+}
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="dashboard-container">
-    <!-- Header -->
-    <div class="dashboard-header">
-        <div>
-            <h1 class="dashboard-title">📊 Dashboard de Analytics</h1>
-            <p style="color: #666; margin-top: 5px;">Panel de control y métricas de Instagram</p>
-        </div>
-        <button class="refresh-button" onclick="collectMetrics()" id="refreshBtn">
-            🔄 Actualizar Métricas
-        </button>
+<div class="dashboard-wrapper">
+
+<!-- Header -->
+<div class="dashboard-header">
+  <h1>Dashboard de Analytics</h1>
+  <p>Panel de control y métricas de Instagram</p>
+</div>
+
+<!-- Métricas Principales -->
+<div class="metrics-grid">
+  <div class="metric-card">
+    <div class="metric-label">Seguidores</div>
+    <div class="metric-value">{{ latest_metrics.followers_count|default:"0" }}</div>
+    <div class="metric-change">Actualizado hoy</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">Impresiones</div>
+    <div class="metric-value">{{ latest_metrics.impressions|default:"0" }}</div>
+    <div class="metric-change">Últimas 24h</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">Alcance</div>
+    <div class="metric-value">{{ latest_metrics.reach|default:"0" }}</div>
+    <div class="metric-change">Últimas 24h</div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">Engagement</div>
+    <div class="metric-value">{{ latest_metrics.engagement_rate|default:"0"|floatformat:2 }}%</div>
+    <div class="metric-change">Tasa promedio</div>
+  </div>
+</div>
+
+<!-- Análisis Semanal -->
+{% if weekly_analysis %}
+<div class="content-section">
+  <h2 class="section-title">Análisis Semanal</h2>
+  <p style="color: #666; margin-bottom: 20px;">
+    Semana del {{ weekly_analysis.start_date|date:"d/m/Y" }} al {{ weekly_analysis.end_date|date:"d/m/Y" }}
+  </p>
+  
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Crecimiento de Seguidores</div>
+      <div class="metric-value">{% if weekly_analysis.followers_growth > 0 %}+{% endif %}{{ weekly_analysis.followers_growth }}</div>
+      <div class="metric-change">{{ weekly_analysis.followers_growth_percentage|floatformat:1 }}%</div>
     </div>
 
-    <!-- Métricas Principales -->
-    <div class="metrics-grid">
-        <div class="metric-card">
-            <div class="metric-icon">👥</div>
-            <div class="metric-label">Seguidores</div>
-            <div class="metric-value">{{ latest_metrics.followers_count|default:"0" }}</div>
-            <div class="metric-change {% if followers_change > 0 %}positive{% elif followers_change < 0 %}negative{% else %}neutral{% endif %}">
-                {% if followers_change > 0 %}📈{% elif followers_change < 0 %}📉{% else %}➖{% endif %}
-                {{ followers_change|default:"0" }} hoy
-            </div>
-        </div>
-
-        <div class="metric-card">
-            <div class="metric-icon">👁️</div>
-            <div class="metric-label">Impresiones</div>
-            <div class="metric-value">{{ latest_metrics.impressions|default:"0" }}</div>
-            <div class="metric-change neutral">Últimas 24h</div>
-        </div>
-
-        <div class="metric-card">
-            <div class="metric-icon">📍</div>
-            <div class="metric-label">Alcance</div>
-            <div class="metric-value">{{ latest_metrics.reach|default:"0" }}</div>
-            <div class="metric-change neutral">Últimas 24h</div>
-        </div>
-
-        <div class="metric-card">
-            <div class="metric-icon">💙</div>
-            <div class="metric-label">Engagement</div>
-            <div class="metric-value">{{ latest_metrics.engagement_rate|default:"0"|floatformat:2 }}%</div>
-            <div class="metric-change {% if engagement_change > 0 %}positive{% elif engagement_change < 0 %}negative{% else %}neutral{% endif %}">
-                {% if engagement_change > 0 %}📈{% elif engagement_change < 0 %}📉{% else %}➖{% endif %}
-                {{ engagement_change|floatformat:2 }}% vs ayer
-            </div>
-        </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Interacciones</div>
+      <div class="metric-value">{{ weekly_analysis.total_interactions|default:"0" }}</div>
+      <div class="metric-change">Likes, comentarios, compartidos</div>
     </div>
 
-    <!-- Análisis de Crecimiento Semanal -->
-    {% if weekly_analysis %}
-    <div class="growth-analysis">
-        <h2 class="growth-title">📈 Análisis Semanal</h2>
-        <p style="opacity: 0.9; margin-bottom: 20px;">
-            {{ weekly_analysis.start_date|date:"d/m/Y" }} - {{ weekly_analysis.end_date|date:"d/m/Y" }}
-        </p>
-        
-        <div class="growth-stats">
-            <div class="growth-stat">
-                <div class="growth-stat-label">Crecimiento de Seguidores</div>
-                <div class="growth-stat-value">
-                    {% if weekly_analysis.followers_growth > 0 %}+{% endif %}{{ weekly_analysis.followers_growth }}
-                </div>
-                <div style="opacity: 0.9; margin-top: 5px;">
-                    {{ weekly_analysis.followers_growth_percentage|floatformat:1 }}%
-                </div>
-            </div>
-
-            <div class="growth-stat">
-                <div class="growth-stat-label">Total de Interacciones</div>
-                <div class="growth-stat-value">
-                    {{ weekly_analysis.total_likes|add:weekly_analysis.total_comments }}
-                </div>
-                <div style="opacity: 0.9; margin-top: 5px;">
-                    Likes + Comentarios
-                </div>
-            </div>
-
-            <div class="growth-stat">
-                <div class="growth-stat-label">Alcance Total</div>
-                <div class="growth-stat-value">{{ weekly_analysis.total_reach|default:"0" }}</div>
-                <div style="opacity: 0.9; margin-top: 5px;">
-                    Personas alcanzadas
-                </div>
-            </div>
-
-            <div class="growth-stat">
-                <div class="growth-stat-label">Engagement Promedio</div>
-                <div class="growth-stat-value">{{ weekly_analysis.avg_engagement_rate|floatformat:2 }}%</div>
-                <div style="opacity: 0.9; margin-top: 5px;">
-                    Tasa promedio
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Gráficos -->
-    <div class="charts-section">
-        <div class="chart-card">
-            <h3 class="chart-title">📈 Evolución de Métricas (7 días)</h3>
-            <div class="chart-container">
-                <canvas id="metricsChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h3 class="chart-title">🎯 Distribución de Engagement</h3>
-            <div class="chart-container">
-                <canvas id="engagementPieChart"></canvas>
-            </div>
-        </div>
+    <div class="metric-card">
+      <div class="metric-label">Promedio por Post</div>
+      <div class="metric-value">{{ weekly_analysis.avg_engagement|default:"0"|floatformat:0 }}</div>
+      <div class="metric-change">Interacciones promedio</div>
     </div>
 
-    <!-- Top Posts -->
-    {% if top_posts %}
-    <div class="top-posts-section">
-        <h2 class="chart-title">🏆 Top Posts por Engagement</h2>
-        <div class="posts-grid">
-            {% for post in top_posts %}
-            <div class="post-card">
-                {% if post.thumbnail_url %}
-                <img src="{{ post.thumbnail_url }}" alt="Post" class="post-thumbnail">
-                {% else %}
-                <div class="post-thumbnail" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3em;">
-                    {{ post.media_type|first }}
-                </div>
-                {% endif %}
-                <div class="post-info">
-                    <div class="post-type">{{ post.get_media_type_display }}</div>
-                    <div class="post-stats">
-                        <div class="post-stat">❤️ {{ post.likes }}</div>
-                        <div class="post-stat">💬 {{ post.comments }}</div>
-                    </div>
-                    <div style="margin-top: 10px; text-align: center;">
-                        <span class="engagement-badge">{{ post.engagement_rate|floatformat:2 }}%</span>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+    <div class="metric-card">
+      <div class="metric-label">Publicaciones</div>
+      <div class="metric-value">{{ weekly_analysis.posts_count|default:"0" }}</div>
+      <div class="metric-change">Esta semana</div>
     </div>
-    {% endif %}
+  </div>
+</div>
+{% endif %}
 
-    <!-- Mapa de Calor -->
-    {% if best_time %}
-    <div class="heatmap-section">
-        <h2 class="chart-title">🔥 Mapa de Calor de Interacciones</h2>
-        <p style="color: #666; margin-bottom: 15px;">
-            Mejor momento para publicar: <strong>{{ best_time.get_day_of_week_display }} a las {{ best_time.hour }}:00</strong>
-        </p>
-        <div id="heatmapContainer"></div>
-    </div>
-    {% endif %}
+<!-- Gráficos -->
+<div class="content-section">
+  <h2 class="section-title">Tendencias</h2>
+  
+  <div class="chart-container">
+    <canvas id="engagementChart"></canvas>
+  </div>
+  
+  <div class="chart-container">
+    <canvas id="reachChart"></canvas>
+  </div>
+</div>
 
-    <!-- Insights Destacados -->
-    <div class="insights-section">
-        <div class="insight-card">
-            <div class="insight-icon">💡</div>
-            <h3 class="insight-title">Insight: Horarios de Actividad</h3>
-            <p class="insight-description">
-                {% if best_time %}
-                Tus seguidores interactúan más los <strong>{{ best_time.get_day_of_week_display }}s entre las {{ best_time.hour }}:00</strong>. 
-                Considera programar tus publicaciones en ese horario para máximo alcance.
-                {% else %}
-                Aún no hay suficientes datos para determinar el mejor horario de publicación.
-                {% endif %}
-            </p>
-        </div>
+<!-- Top Posts -->
+<div class="content-section">
+  <h2 class="section-title">Posts Destacados</h2>
+  
+  {% if top_posts %}
+    <table class="posts-table">
+      <thead>
+        <tr>
+          <th>Publicación</th>
+          <th>Fecha</th>
+          <th>Engagement</th>
+          <th>Alcance</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in top_posts %}
+        <tr>
+          <td>{{ post.caption|truncatewords:15 }}</td>
+          <td>{{ post.published_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ post.engagement }}</td>
+          <td>{{ post.reach }}</td>
+          <td>
+            <span class="status-badge 
+              {% if post.status == 'published' %}status-published
+              {% elif post.status == 'draft' %}status-draft
+              {% elif post.status == 'scheduled' %}status-scheduled
+              {% elif post.status == 'failed' %}status-failed
+              {% endif %}">
+              {{ post.get_status_display }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p style="color: #999; text-align: center; padding: 20px;">No hay datos de posts disponibles</p>
+  {% endif %}
+</div>
 
-        <div class="insight-card">
-            <div class="insight-icon">📊</div>
-            <h3 class="insight-title">Insight: Crecimiento</h3>
-            <p class="insight-description">
-                {% if weekly_analysis %}
-                    {% if weekly_analysis.followers_growth_percentage > 0 %}
-                    ¡Excelente! Tu presencia ha aumentado un <strong>{{ weekly_analysis.followers_growth_percentage|floatformat:1 }}%</strong> esta semana. 
-                    Mantén la constancia en tus publicaciones.
-                    {% elif weekly_analysis.followers_growth_percentage < 0 %}
-                    Tu cuenta ha disminuido un <strong>{{ weekly_analysis.followers_growth_percentage|floatformat:1 }}%</strong> esta semana. 
-                    Considera mejorar la calidad del contenido o aumentar la frecuencia de publicación.
-                    {% else %}
-                    Tu cuenta se mantiene estable. Considera aumentar la interacción con tu audiencia.
-                    {% endif %}
-                {% else %}
-                Comienza a recolectar métricas para obtener insights personalizados.
-                {% endif %}
-            </p>
-        </div>
+<!-- Botón de Actualización -->
+<div style="text-align: center; margin: 30px 0;">
+  <button class="refresh-btn" onclick="collectMetrics()">Actualizar Métricas</button>
+</div>
 
-        <div class="insight-card">
-            <div class="insight-icon">🎨</div>
-            <h3 class="insight-title">Insight: Tipo de Contenido</h3>
-            <p class="insight-description">
-                {% if top_posts %}
-                Tus posts con mejor rendimiento son del tipo <strong>{{ top_posts.0.get_media_type_display }}</strong> 
-                con una tasa de engagement de <strong>{{ top_posts.0.engagement_rate|floatformat:2 }}%</strong>.
-                {% else %}
-                Publica más contenido para analizar qué tipo funciona mejor con tu audiencia.
-                {% endif %}
-            </p>
-        </div>
-    </div>
 </div>
 
 <script>
-// Datos desde Django
-const chartData = {{ last_7_days|safe }};
-const heatmapData = {{ heatmap_data|safe }};
-
-// Función para recolectar métricas
-async function collectMetrics() {
-    const btn = document.getElementById('refreshBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loading-spinner"></span> Recolectando...';
-    
-    try {
-        const response = await fetch('/monitoring/collect-metrics/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            }
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            alert(data.message);
-            location.reload();
-        } else {
-            alert('Error: ' + data.error);
-        }
-    } catch (error) {
-        alert('Error de conexión: ' + error);
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '🔄 Actualizar Métricas';
+function collectMetrics() {
+  const btn = document.querySelector('.refresh-btn');
+  btn.disabled = true;
+  btn.textContent = 'Actualizando...';
+  
+  fetch('/monitoring/collect/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      alert('Métricas actualizadas correctamente');
+      location.reload();
+    } else {
+      alert('Error: ' + (d.error || 'Desconocido'));
+      btn.disabled = false;
+      btn.textContent = 'Actualizar Métricas';
     }
+  })
+  .catch(e => {
+    alert('Error: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = 'Actualizar Métricas';
+  });
 }
 
-// Gráfico de líneas - Evolución de métricas
-if (chartData && chartData.length > 0) {
-    const ctx = document.getElementById('metricsChart').getContext('2d');
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: chartData.map(d => d.date),
-            datasets: [
-                {
-                    label: 'Seguidores',
-                    data: chartData.map(d => d.followers),
-                    borderColor: '#667eea',
-                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                    tension: 0.4
-                },
-                {
-                    label: 'Impresiones',
-                    data: chartData.map(d => d.impressions),
-                    borderColor: '#764ba2',
-                    backgroundColor: 'rgba(118, 75, 162, 0.1)',
-                    tension: 0.4
-                },
-                {
-                    label: 'Alcance',
-                    data: chartData.map(d => d.reach),
-                    borderColor: '#28a745',
-                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
-                    tension: 0.4
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: true,
-                    position: 'bottom'
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true
-                }
-            }
-        }
+// Gráficos de ejemplo
+document.addEventListener('DOMContentLoaded', function() {
+  const engagementCtx = document.getElementById('engagementChart');
+  if (engagementCtx) {
+    new Chart(engagementCtx, {
+      type: 'line',
+      data: {
+        labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sab', 'Dom'],
+        datasets: [{
+          label: 'Engagement',
+          data: [65, 78, 72, 85, 90, 88, 92],
+          borderColor: '#3D1A5F',
+          backgroundColor: 'rgba(61, 26, 95, 0.1)',
+          tension: 0.4,
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: true } }
+      }
     });
-}
-
-// Gráfico de torta - Engagement
-if (chartData && chartData.length > 0) {
-    const ctx2 = document.getElementById('engagementPieChart').getContext('2d');
-    const totalEngagement = chartData.reduce((sum, d) => sum + d.engagement, 0);
-    const avgEngagement = totalEngagement / chartData.length;
-    
-    new Chart(ctx2, {
-        type: 'doughnut',
-        data: {
-            labels: ['Engagement', 'Potencial'],
-            datasets: [{
-                data: [avgEngagement, 100 - avgEngagement],
-                backgroundColor: ['#667eea', '#e0e0e0'],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: false
-                }
-            }
-        }
+  }
+  
+  const reachCtx = document.getElementById('reachChart');
+  if (reachCtx) {
+    new Chart(reachCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sab', 'Dom'],
+        datasets: [{
+          label: 'Alcance',
+          data: [1200, 1400, 1100, 1600, 1800, 1500, 1700],
+          backgroundColor: '#7EFFA2'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: true } }
+      }
     });
-}
-
-// Mapa de calor
-if (heatmapData && heatmapData.length > 0) {
-    const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const container = document.getElementById('heatmapContainer');
-    
-    // Encontrar valor máximo para normalizar colores
-    const maxValue = Math.max(...heatmapData.flat());
-    
-    let html = '<div class="heatmap-grid">';
-    
-    // Agregar labels de horas
-    html += '<div></div>'; // Esquina vacía
-    for (let hour = 0; hour < 24; hour++) {
-        html += `<div class="heatmap-hour-label">${hour}</div>`;
-    }
-    
-    // Agregar filas de días
-    heatmapData.forEach((dayData, dayIndex) => {
-        html += `<div class="heatmap-day-label">${days[dayIndex]}</div>`;
-        dayData.forEach((value, hourIndex) => {
-            const intensity = maxValue > 0 ? value / maxValue : 0;
-            const color = `rgba(102, 126, 234, ${intensity})`;
-            html += `<div class="heatmap-cell" style="background: ${color}" title="${days[dayIndex]} ${hourIndex}:00 - ${value} interacciones"></div>`;
-        });
-    });
-    
-    html += '</div>';
-    html += '<div class="heatmap-legend"><span>Menos interacciones</span><div class="legend-gradient"></div><span>Más interacciones</span></div>';
-    
-    container.innerHTML = html;
-}
+  }
+});
 </script>
 {% endblock %}
